@@ -83,6 +83,19 @@ def regua(f: Fontes, hoje: date) -> dict:
     }
 
 
+# Navegação do site. Enquanto uma seção não tem página própria, o link leva ao trecho da página inicial
+# que já mostra esse conteúdo; nenhuma entrada aponta para página vazia.
+SECOES = [
+    ("Formação", "/#formacao"),
+    ("Experiências", "/#experiencia"),
+    ("Projetos", "/#projetos"),
+    ("Atividades", "/#recentes"),
+    ("Estudos", "/#estudos"),
+    ("Competências", "/#competencias"),
+    ("Contato", "/#contato"),
+]
+
+
 def contexto(f: Fontes, m: Modelo, hoje: date) -> dict:
     def por_data(lst):
         return sorted(lst, key=lambda r: r.get("data") or date.min, reverse=True)
@@ -91,8 +104,12 @@ def contexto(f: Fontes, m: Modelo, hoje: date) -> dict:
                 for s in semestres]
     competencias = [{"nome": c["nome"], "evidencias": [m.registros[i] for i in c["evidencias"]]}
                     for c in sorted(m.de("competencias"), key=lambda c: c["nome"])]
+    datados = [r for e in ("projetos", "atividades", "cursos") for r in m.de(e) if r.get("data") and r.get("url")]
     return {
         "p": m.perfil,
+        "secoes": SECOES,
+        "indicadores": [i for i in m.indicadores() if i["valor"]],
+        "recentes": por_data(datados)[:6],
         "hoje": hoje,
         "regua": regua(f, hoje),
         "formacao": formacao,
