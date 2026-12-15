@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
-import { describe, expect, it, beforeEach } from "vitest";
+import { describe, expect, it, beforeEach, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { dataPorExtenso, saudacao } from "../lib/datas";
 import { MODULOS, TABELAS } from "../lib/modulos";
 import { aplicarTema, temaSalvo } from "../lib/tema";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+
+// O teste não depende das variáveis do build: simula um build sem Supabase configurado.
+vi.mock("../lib/supabase", () => ({ configurado: false, supabase: null, previa: false }));
 
 beforeEach(() => {
   localStorage.clear();
