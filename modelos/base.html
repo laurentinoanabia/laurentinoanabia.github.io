@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}{{ h.nome }}: Economia, mercado de capitais e dados{% endblock %}</title>
+<meta name="description" content="{{ h.apresentacao|striptags|truncate(180) }}">
+<meta property="og:title" content="{{ h.nome }}">
+<meta property="og:description" content="{{ h.apresentacao|striptags|truncate(180) }}">
+<meta name="theme-color" content="#4b0f2c">
+<link rel="preload" href="/estatico/fontes/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/estatico/marca.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/estatico/hub.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+{% block corpo %}{% endblock %}
+<footer class="rodape">
+  <div class="largura rodape-in">
+    <p>Os trabalhos da Sala de Ações são lidos do <a href="https://github.com/laurentinoanabia/Sala_de_acoes">repositório público do projeto</a>, com as fontes de cada número. Atualizado em {{ hoje|data }}.</p>
+    <p>Material acadêmico. Nada aqui é recomendação de investimento.</p>
+  </div>
+</footer>
+</body>
+</html>
