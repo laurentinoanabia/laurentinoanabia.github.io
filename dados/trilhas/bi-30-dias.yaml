@@ -1,0 +1,13 @@
+nome: BI em 30 dias
+categoria: Análise de dados
+status: planejado
+carga_planejada: 30
+objetivo: 'Executar de ponta a ponta um projeto de BI com dados do Banco Central (inflação, juros e consumo no Brasil,
+  2015 a 2026): pergunta, coleta, limpeza, consulta, análise, visualização e comunicação.'
+conteudo:
+- Planilhas e estatística descritiva
+- SQL (SQLite)
+- Python com Pandas
+- Power BI (Power Query e DAX simples)
+- Publicação do projeto no GitHub
+url: https://github.com/laurentinoanabia/bi-30dias

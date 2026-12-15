@@ -13,22 +13,28 @@ publicada em https://laurentinoanabia.github.io/.
 
 ## Como editar
 
-1. Edite `conteudo/hub.yaml` (apresentação, formação, experiências, projetos em destaque, estudos,
-   competências e contato). Projetos e evidências são citados pelo id da atividade na Sala de Ações
-   (o nome do arquivo em `Sala_de_acoes/portfolio/conteudo/atividades/`).
+1. Edite os registros em `dados/<entidade>/<slug>.yaml` (perfil em `dados/perfil.yaml`). Os campos de cada
+   entidade e as relações permitidas estão em `esquema/entidades.yaml`. Um registro com
+   `origem: sala/<id>` herda título, data e arquivos da atividade da Sala de Ações. Para conferir só os
+   dados: `python ferramentas/dados.py validar` (ou `resumo`, ou `sql` para o esquema do Supabase).
 2. Gere e confira: `python ferramentas/gerar.py --checar`
    (com uma cópia local da Sala de Ações: `SALA_DIR=../Sala_de_acoes python ferramentas/gerar.py --checar`).
 3. Abra um pull request. O GitHub Actions gera e checa; o merge no `main` publica.
 
 A checagem falha se um link estiver quebrado, se um endereço da Sala de Ações citado não existir
-(conferido contra `Sala_de_acoes/portfolio/urls.txt`) ou se aparecer um termo que não pode ser público.
+(conferido contra `Sala_de_acoes/portfolio/urls.txt`) se aparecer um termo que não pode ser público ou se um
+registro for inválido (referência inexistente, campo privado preenchido, status fora da lista).
 
 ## Estrutura
 
 ```
-conteudo/hub.yaml          conteúdo próprio do Hub
-ferramentas/gerar.py       gera _site/ (e --checar)
-ferramentas/hub/           fontes.py (leitura), paginas.py (montagem e régua), checar.py
+esquema/entidades.yaml     entidades, campos, relações; base da validação e do SQL do Supabase
+dados/                     registros públicos (um YAML por registro)
+ferramentas/gerar.py       gera _site/ (e --checar), incluindo _site/dados/hub.json
+ferramentas/dados.py       validar | resumo | sql
+ferramentas/hub/           modelo.py (dados e relações), sql.py, fontes.py, paginas.py, checar.py
+testes/                    testes do modelo (python -m unittest discover -s testes)
+docs/diagnostico-e-plano.md diagnóstico técnico e plano por fase
 modelos/                   páginas (Jinja2)
 estatico/                  hub.css, fontes self-hosted (OFL), marca.svg
 .github/workflows/site.yml publicação no GitHub Pages (diária e a cada merge)

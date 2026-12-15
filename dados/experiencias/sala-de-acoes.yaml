@@ -1,0 +1,28 @@
+nome: Sala de Ações UFPB
+organizacao: Universidade Federal da Paraíba (projeto de extensão)
+papel: Líder do Setor Básico
+inicio: '2026'
+status: em andamento
+destaque: true
+url: https://laurentinoanabia.github.io/Sala_de_acoes/
+descricao: 'Projeto de extensão da UFPB dedicado à análise de empresas listadas na B3. Coordeno o acompanhamento
+  das 20 empresas do Setor Básico: boletins executivos trimestrais, boletins setoriais semanais, base fundamentalista
+  com dados da CVM e a mentoria de análise técnica.'
+responsabilidades:
+- Coordenar o acompanhamento das 20 empresas do Setor Básico no Monitor 2026
+- Produzir os boletins executivos trimestrais e os boletins setoriais semanais
+- Construir a base fundamentalista com dados abertos da CVM
+- Participar da mentoria de análise técnica
+partes:
+- rotulo: Empresas e boletins executivos
+  url: https://laurentinoanabia.github.io/Sala_de_acoes/fundamentalista/
+- rotulo: Base fundamentalista (CVM)
+  url: https://laurentinoanabia.github.io/Sala_de_acoes/fundamentalista/base/
+- rotulo: Estudos setoriais
+  url: https://laurentinoanabia.github.io/Sala_de_acoes/setorial/
+- rotulo: Análise técnica
+  url: https://laurentinoanabia.github.io/Sala_de_acoes/analise-tecnica/
+- rotulo: Atividades
+  url: https://laurentinoanabia.github.io/Sala_de_acoes/atividades/
+- rotulo: Biblioteca
+  url: https://laurentinoanabia.github.io/Sala_de_acoes/biblioteca/

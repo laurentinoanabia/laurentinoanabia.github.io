@@ -1,0 +1,223 @@
+# Esquema único do Academic & Career Hub.
+# Uma fonte para três usos: validar os registros públicos (dados/), gerar as páginas e, na Fase 6,
+# gerar as tabelas do banco privado (python ferramentas/dados.py sql).
+#
+# Tipos de campo: texto, markdown, data, numero, url, bool, enum, lista (de textos),
+#                 ref (um id de outra entidade), refs (vários ids).
+# Ids: "<entidade>/<nome-do-arquivo>", por exemplo "projetos/base-fundamentalista-cvm".
+# privado: true  -> o campo (ou a entidade inteira) nunca pode ter valor neste repositório público;
+#                   existe no esquema só para o banco privado.
+# Todo registro também aceita: relacionados (refs para qualquer entidade), tags (lista) e publico (bool).
+
+status: &status [planejado, em andamento, concluído]
+
+entidades:
+  semestres:
+    rotulo: Semestre
+    campos:
+      nome: {tipo: texto, obrigatorio: true}          # 2026.1
+      ordem: {tipo: numero, obrigatorio: true}        # 1º período = 1
+      inicio: {tipo: data}
+      fim: {tipo: data}
+      status: {tipo: enum, valores: *status, obrigatorio: true}
+      resumo: {tipo: markdown}
+
+  disciplinas:
+    rotulo: Disciplina
+    campos:
+      nome: {tipo: texto, obrigatorio: true}
+      codigo: {tipo: texto}
+      semestre: {tipo: ref, alvo: semestres, obrigatorio: true}
+      professor: {tipo: texto, privado: true}         # regra da dona: nomes de professores não são públicos
+      carga_horaria: {tipo: numero}
+      ementa: {tipo: markdown}
+      conteudos: {tipo: lista}
+      materiais: {tipo: url}
+      status: {tipo: enum, valores: *status, obrigatorio: true}
+      notas: {tipo: texto, privado: true}
+      faltas: {tipo: numero, privado: true}
+      competencias: {tipo: refs, alvo: competencias}
+
+  experiencias:
+    rotulo: Experiência
+    campos:
+      nome: {tipo: texto, obrigatorio: true}
+      organizacao: {tipo: texto, obrigatorio: true}
+      papel: {tipo: texto, obrigatorio: true}
+      inicio: {tipo: texto}                           # "2026" ou "2026.2" quando não há data exata
+      fim: {tipo: texto}
+      status: {tipo: enum, valores: *status, obrigatorio: true}
+      url: {tipo: url}
+      descricao: {tipo: markdown, obrigatorio: true}
+      responsabilidades: {tipo: lista}
+      partes: {tipo: lista}                          # [{rotulo, url}] para áreas do site da experiência
+      destaque: {tipo: bool}
+
+  projetos:
+    rotulo: Projeto
+    origem: sala                                     # pode estender uma atividade da Sala de Ações (origem: sala/<id>)
+    campos:
+      titulo: {tipo: texto, obrigatorio: true}
+      categorias:
+        tipo: lista
+        obrigatorio: true
+        valores: [Análise fundamentalista, Análise técnica, Estudos setoriais, Economia, Educação financeira,
+                  Ciência de dados, Programação, Pesquisa acadêmica, Outros projetos]
+      data: {tipo: data, obrigatorio: true}
+      status: {tipo: enum, valores: *status, obrigatorio: true}
+      nota_status: {tipo: texto}                     # ex.: "em revisão", sem inventar outro status
+      equipe: {tipo: bool}
+      resumo: {tipo: markdown, obrigatorio: true}
+      contexto: {tipo: markdown}
+      problema: {tipo: markdown}
+      objetivo: {tipo: markdown}
+      metodologia: {tipo: markdown}
+      ferramentas: {tipo: lista}
+      desenvolvimento: {tipo: markdown}
+      resultados: {tipo: markdown}
+      aprendizados: {tipo: markdown}
+      url: {tipo: url}
+      links: {tipo: lista}
+      experiencia: {tipo: ref, alvo: experiencias}
+      disciplina: {tipo: ref, alvo: disciplinas}
+      competencias: {tipo: refs, alvo: competencias}
+      documentos: {tipo: refs, alvo: documentos}
+      destaque: {tipo: bool}
+
+  cursos:
+    rotulo: Curso
+    origem: sala
+    campos:
+      nome: {tipo: texto, obrigatorio: true}
+      instituicao: {tipo: texto, obrigatorio: true}
+      categoria: {tipo: texto}
+      carga_horaria: {tipo: numero}
+      inicio: {tipo: data}
+      conclusao: {tipo: data}
+      status: {tipo: enum, valores: *status, obrigatorio: true}
+      url: {tipo: url}
+      descricao: {tipo: markdown}
+      certificado: {tipo: ref, alvo: certificados}
+      competencias: {tipo: refs, alvo: competencias}
+
+  certificados:
+    rotulo: Certificado
+    campos:
+      titulo: {tipo: texto, obrigatorio: true}
+      emissor: {tipo: texto, obrigatorio: true}
+      emissao: {tipo: data, obrigatorio: true}
+      arquivo: {tipo: texto}                         # só a versão pública, sem CPF
+      validacao: {tipo: url}
+      curso: {tipo: ref, alvo: cursos}
+
+  atividades:
+    rotulo: Atividade
+    origem: sala
+    campos:
+      titulo: {tipo: texto, obrigatorio: true}
+      categoria:
+        tipo: enum
+        obrigatorio: true
+        valores: [Eventos, Congressos, Seminários, Palestras, Reuniões, Apresentações, Projetos de extensão,
+                  Atividades da Sala de Ações, Entregas acadêmicas, Outras atividades]
+      data: {tipo: data, obrigatorio: true}
+      horario: {tipo: texto}
+      organizacao: {tipo: texto}
+      status: {tipo: enum, valores: *status, obrigatorio: true}
+      equipe: {tipo: bool}
+      descricao: {tipo: markdown}
+      participantes: {tipo: lista, privado: true}
+      encaminhamentos: {tipo: markdown, privado: true}
+      url: {tipo: url}
+      experiencia: {tipo: ref, alvo: experiencias}
+      projetos: {tipo: refs, alvo: projetos}
+      documentos: {tipo: refs, alvo: documentos}
+
+  competencias:
+    rotulo: Competência
+    campos:
+      nome: {tipo: texto, obrigatorio: true}
+      categoria:
+        tipo: enum
+        obrigatorio: true
+        valores: [Economia, Análise fundamentalista, Análise técnica, Análise setorial, Análise de dados,
+                  Programação, Ferramentas quantitativas, Comunicação, Pesquisa, Educação financeira,
+                  Liderança, Organização e gestão]
+      descricao: {tipo: markdown}
+      nivel: {tipo: enum, valores: [iniciante, básico, intermediário, avançado]}   # só a dona registra
+      nivel_desejado: {tipo: enum, valores: [iniciante, básico, intermediário, avançado], privado: true}
+      evidencias: {tipo: refs, obrigatorio: true}    # projetos, cursos, atividades, experiências
+
+  trilhas:
+    rotulo: Trilha de estudo
+    campos:
+      nome: {tipo: texto, obrigatorio: true}
+      categoria:
+        tipo: enum
+        obrigatorio: true
+        valores: [Mercado de capitais, Análise fundamentalista, Análise técnica, Python, Análise de dados, SQL,
+                  Power BI, Visualização de dados, Estatística aplicada, Economia aplicada, Automação]
+      objetivo: {tipo: markdown, obrigatorio: true}
+      conteudo: {tipo: lista}
+      status: {tipo: enum, valores: *status, obrigatorio: true}
+      inicio: {tipo: data}
+      conclusao: {tipo: data}
+      carga_planejada: {tipo: numero}                # horas
+      horas_estudadas: {tipo: numero}                # só o que foi registrado; vazio = não registrado
+      materiais: {tipo: lista}
+      url: {tipo: url}
+      projetos: {tipo: refs, alvo: projetos}
+      competencias: {tipo: refs, alvo: competencias}
+
+  documentos:
+    rotulo: Documento
+    origem: sala                                     # os documentos da Sala de Ações entram sozinhos (documentos/sala-...)
+    campos:
+      titulo: {tipo: texto, obrigatorio: true}
+      tipo:
+        tipo: enum
+        obrigatorio: true
+        valores: [Artigo, Livro, PDF, Resumo, Apostila, Planilha, Relatório, Apresentação, Certificado,
+                  Documento acadêmico, Página, Dados, Outro]
+      data: {tipo: data}
+      autoria: {tipo: texto}
+      url: {tipo: url, obrigatorio: true}
+
+  referencias:
+    rotulo: Referência
+    campos:
+      titulo: {tipo: texto, obrigatorio: true}
+      autores: {tipo: lista, obrigatorio: true}
+      ano: {tipo: numero}
+      tipo: {tipo: enum, valores: [Livro, Artigo, Capítulo, Relatório, Site, Outro], obrigatorio: true}
+      editora: {tipo: texto}
+      url: {tipo: url}
+
+  # Entidades só da área privada (Fase 6). Nenhum registro delas pode existir neste repositório.
+  reunioes:
+    rotulo: Reunião
+    privada: true
+    campos:
+      titulo: {tipo: texto, obrigatorio: true}
+      data: {tipo: data, obrigatorio: true}
+      pauta: {tipo: markdown}
+      encaminhamentos: {tipo: markdown}
+  tarefas:
+    rotulo: Tarefa
+    privada: true
+    campos:
+      titulo: {tipo: texto, obrigatorio: true}
+      descricao: {tipo: markdown}
+      categoria: {tipo: texto}
+      prioridade: {tipo: enum, valores: [baixa, média, alta]}
+      prazo: {tipo: data}
+      status: {tipo: enum, valores: [a fazer, fazendo, feito], obrigatorio: true}
+      observacoes: {tipo: markdown}
+  metas:
+    rotulo: Meta
+    privada: true
+    campos:
+      titulo: {tipo: texto, obrigatorio: true}
+      horizonte: {tipo: enum, valores: [semestre, curto prazo, médio prazo, longo prazo], obrigatorio: true}
+      criterio: {tipo: texto}
+      status: {tipo: enum, valores: *status, obrigatorio: true}
