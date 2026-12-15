@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urljoin, urlparse
+from urllib.parse import unquote, urljoin, urlparse
 
 from .fontes import SALA_URL, pasta_sala
 
@@ -24,11 +24,17 @@ class Links(HTMLParser):
 
 
 def urls_sala() -> set[str] | None:
-    """Lista de endereços publicados pela Sala de Ações (portfolio/urls.txt), se existir."""
-    p = pasta_sala() / "portfolio" / "urls.txt"
-    if not p.exists():
+    """Endereços publicados pela Sala de Ações: páginas (portfolio/urls.txt) e arquivos copiados para
+    arquivos/ (portfolio/arquivos.txt). None se a lista de páginas não existir."""
+    def ler(nome):
+        p = pasta_sala() / "portfolio" / nome
+        if not p.exists():
+            return None
+        return {l.strip() for l in p.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}
+    paginas = ler("urls.txt")
+    if paginas is None:
         return None
-    return {l.strip() for l in p.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}
+    return paginas | (ler("arquivos.txt") or set())
 
 
 def checar(destino: Path) -> list[str]:
@@ -46,7 +52,7 @@ def checar(destino: Path) -> list[str]:
             if link.startswith(("mailto:", "#")):
                 continue
             if link.startswith(SALA_URL):
-                caminho = link[len(SALA_URL):].split("#")[0] or "(raiz)"
+                caminho = unquote(link[len(SALA_URL):].split("#")[0]) or "(raiz)"
                 if sala is not None and caminho not in sala:
                     problemas.append(f"{html.relative_to(destino)}: endereço da Sala de Ações inexistente: {link}")
                 continue

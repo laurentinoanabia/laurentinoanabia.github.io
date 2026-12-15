@@ -1,0 +1,30 @@
+{% extends "pagina.html" %}
+{% from "_macros.html" import lista %}
+{% block nome %}{{ r.titulo }}{% endblock %}
+{% block voltar %}<p class="voltar"><a href="/projetos/">Projetos</a></p>{% endblock %}
+{% block sub %}
+<dl class="ficha">
+  <div><dt>Data</dt><dd>{{ r.data|data }}</dd></div>
+  <div><dt>Situação</dt><dd>{{ (r.nota_status or r.status)|capitalize }}</dd></div>
+  <div><dt>Categorias</dt><dd>{{ r.categorias|join(', ') }}</dd></div>
+  {% if r.equipe %}<div><dt>Autoria</dt><dd>Em equipe</dd></div>{% endif %}
+  {% if rel.experiencias %}<div><dt>Experiência</dt><dd><a href="{{ rel.experiencias[0]|link }}">{{ rel.experiencias[0].nome }}</a></dd></div>{% endif %}
+  {% if rel.disciplinas %}<div><dt>Disciplina</dt><dd><a href="{{ rel.disciplinas[0]|link }}">{{ rel.disciplinas[0].nome }}</a></dd></div>{% endif %}
+</dl>
+{% endblock %}
+{% block conteudo %}
+<section class="bloco"><h2>Resumo</h2><div class="texto">{{ r.resumo|md }}
+  {% if r.url %}<p><a href="{{ r.url }}">{% if 'Sala_de_acoes' in r.url %}Página completa na Sala de Ações{% else %}Página do projeto{% endif %}</a></p>{% endif %}</div></section>
+{% for campo, rotulo in caso %}{% if r[campo] %}
+<section class="bloco"><h2>{{ rotulo }}</h2><div class="texto">{{ r[campo]|md }}</div></section>
+{% endif %}{% endfor %}
+{% if r.ferramentas %}<section class="bloco"><h2>Ferramentas</h2><div><p>{{ r.ferramentas|join(', ') }}.</p></div></section>{% endif %}
+{% if rel.competencias %}<section class="bloco"><h2>Competências</h2><div><p>{{ rel.competencias|map(attribute='titulo')|sort|join(', ') }}.</p></div></section>{% endif %}
+{% if rel.documentos or r.links %}
+<section class="bloco"><h2>Documentos e links</h2><div><ul class="simples">
+  {% for d in rel.documentos|sort(attribute='titulo') %}<li><a href="{{ d.url }}">{{ d.titulo }}</a></li>{% endfor %}
+  {% for l in r.links or [] %}<li><a href="{{ l.url }}">{{ l.rotulo }}</a></li>{% endfor %}
+</ul></div></section>
+{% endif %}
+{% if rel.trilhas %}<section class="bloco"><h2>Estudos ligados</h2><div><ul class="simples">{% for t in rel.trilhas %}<li>{{ t.nome }}</li>{% endfor %}</ul></div></section>{% endif %}
+{% endblock %}

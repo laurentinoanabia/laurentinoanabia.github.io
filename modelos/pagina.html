@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}{% block nome %}{% endblock %} · {{ p.nome }}{% endblock %}
+{% block corpo %}
+<main id="conteudo">
+  <header class="pagina-topo largura">
+    {% block voltar %}{% endblock %}
+    <h1>{{ self.nome() }}</h1>
+    {% block sub %}{% endblock %}
+  </header>
+  <div class="cv largura">
+    {% block conteudo %}{% endblock %}
+  </div>
+</main>
+{% endblock %}
