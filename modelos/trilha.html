@@ -1,0 +1,23 @@
+{% extends "pagina.html" %}
+{% from "_macros.html" import lista %}
+{% block nome %}{{ r.nome }}{% endblock %}
+{% block voltar %}<p class="voltar"><a href="/desenvolvimento/">Estudos para a carreira</a></p>{% endblock %}
+{% block sub %}{% set g = r|progresso %}
+<dl class="ficha">
+  <div><dt>Categoria</dt><dd>{{ r.categoria }}</dd></div>
+  <div><dt>Situação</dt><dd>{{ r.status|capitalize }}</dd></div>
+  {% if r.inicio %}<div><dt>Início</dt><dd>{{ r.inicio|data }}</dd></div>{% endif %}
+  {% if r.conclusao %}<div><dt>Conclusão</dt><dd>{{ r.conclusao|data }}</dd></div>{% endif %}
+  {% if g.plan %}<div><dt>Horas planejadas</dt><dd>{{ g.plan }}</dd></div>{% endif %}
+  {% if g.feito is not none %}<div><dt>Horas estudadas</dt><dd>{{ g.feito }}</dd></div>{% endif %}
+  {% if g.pct is not none %}<div><dt>Progresso</dt><dd>{{ g.pct }}%</dd></div>{% endif %}
+</dl>
+{% endblock %}
+{% block conteudo %}
+<section class="bloco"><h2>Objetivo</h2><div class="texto">{{ r.objetivo|md }}
+  {% if r.url %}<p><a href="{{ r.url }}">Repositório da trilha</a></p>{% endif %}</div></section>
+{% if r.conteudo %}<section class="bloco"><h2>Conteúdo</h2><div><ul class="simples">{% for c in r.conteudo %}<li>{{ c }}</li>{% endfor %}</ul></div></section>{% endif %}
+{% if r.materiais %}<section class="bloco"><h2>Materiais</h2><div><ul class="simples">{% for c in r.materiais %}<li>{{ c }}</li>{% endfor %}</ul></div></section>{% endif %}
+{% if rel.projetos %}<section class="bloco"><h2>Projetos ligados</h2><div>{{ lista(rel.projetos) }}</div></section>{% endif %}
+{% if rel.competencias %}<section class="bloco"><h2>Competências</h2><div><p>{{ rel.competencias|map(attribute='titulo')|sort|join(', ') }}.</p></div></section>{% endif %}
+{% endblock %}

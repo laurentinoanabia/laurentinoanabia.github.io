@@ -125,7 +125,7 @@
       <div>
         {% for t in trilhas %}
         <article class="item">
-          <h3>{% if t.url %}<a href="{{ t.url }}">{{ t.nome }}</a>{% else %}{{ t.nome }}{% endif %}</h3>
+          <h3><a href="{{ t|link }}">{{ t.nome }}</a></h3>
           <p class="meta">{{ t.status|capitalize }}{% if t.carga_planejada %}, {{ t.carga_planejada }} horas planejadas{% endif %}</p>
           <p>{{ t.objetivo }}</p>
           {% if t.projetos %}

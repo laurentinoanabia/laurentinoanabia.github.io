@@ -1,0 +1,25 @@
+{% extends "pagina.html" %}
+{% block nome %}Biblioteca{% endblock %}
+{% block sub %}<p class="sub">{{ documentos|length }} documentos publicados na Sala de Ações{% if referencias %} e {{ referencias|length }} {{ 'referência' if referencias|length == 1 else 'referências' }} de estudo{% endif %}, por tipo.</p>{% endblock %}
+{% block conteudo %}
+{% for tipo, grupo in documentos|groupby('tipo') %}
+<section class="bloco">
+  <h2>{{ tipo }}</h2>
+  <div>
+    <ul class="simples docs">
+      {% for d in grupo|sort(attribute='titulo') %}
+      <li><a href="{{ d.url }}">{{ d.titulo }}</a>{% if d.data %} <span class="meta">{{ d.data|data }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endfor %}
+{% if referencias %}
+<section class="bloco">
+  <h2>Referências</h2>
+  <div>
+    <ul class="simples">{% for r in referencias %}<li>{{ r.autores|join('; ') }}. {% if r.url %}<a href="{{ r.url }}"><cite>{{ r.titulo }}</cite></a>{% else %}<cite>{{ r.titulo }}</cite>{% endif %}{% if r.editora %}. {{ r.editora }}{% endif %}{% if r.ano %}, {{ r.ano }}{% endif %}.</li>{% endfor %}</ul>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

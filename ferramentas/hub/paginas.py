@@ -89,8 +89,10 @@ SECOES = [
     ("Formação", "/formacao/"),
     ("Experiências", "/experiencias/"),
     ("Projetos", "/projetos/"),
-    ("Atividades", "/#recentes"),
-    ("Estudos", "/#estudos"),
+    ("Atividades", "/atividades/"),
+    ("Estudos", "/desenvolvimento/"),
+    ("Cursos", "/cursos/"),
+    ("Biblioteca", "/biblioteca/"),
     ("Competências", "/#competencias"),
     ("Contato", "/#contato"),
 ]
@@ -102,6 +104,7 @@ ROTAS = {
     "disciplinas": "formacao/disciplinas/{slug}/",
     "experiencias": "experiencias/{slug}/",
     "projetos": "projetos/{slug}/",
+    "trilhas": "desenvolvimento/{slug}/",
 }
 
 # Campos do estudo de caso, na ordem de leitura. Campo vazio não aparece.
@@ -110,6 +113,34 @@ CASO = [
     ("metodologia", "Metodologia"), ("desenvolvimento", "Desenvolvimento"),
     ("resultados", "Resultados"), ("aprendizados", "Aprendizados"),
 ]
+
+
+def progresso(t) -> dict:
+    """Progresso de uma trilha: só quando há horas planejadas e estudadas registradas."""
+    plan, feito = t.get("carga_planejada"), t.get("horas_estudadas")
+    if plan and feito is not None:
+        return {"pct": min(100, round(100 * feito / plan)), "plan": plan, "feito": feito}
+    return {"pct": None, "plan": plan, "feito": feito}
+
+
+def calendario(itens) -> list[dict]:
+    """Um mês por bloco, semanas de segunda a domingo, com os itens de cada dia."""
+    por_dia = {}
+    for r in itens:
+        por_dia.setdefault(r["data"], []).append(r)
+    meses = sorted({(d.year, d.month) for d in por_dia}, reverse=True)
+    saida = []
+    for ano, mes in meses:
+        semanas = []
+        for semana in calendar.Calendar(0).monthdatescalendar(ano, mes):
+            semanas.append([{"dia": d.day if d.month == mes else None, "data": d, "itens": por_dia.get(d, [])}
+                            for d in semana])
+        saida.append({"rotulo": f"{NOMES_MES[mes - 1]} de {ano}", "semanas": semanas})
+    return saida
+
+
+NOMES_MES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro",
+             "outubro", "novembro", "dezembro"]
 
 
 def link(r) -> str:
@@ -158,6 +189,7 @@ def ambiente() -> Environment:
     env.filters["frase"] = primeira_frase
     env.filters["link"] = link
     env.filters["md"] = md
+    env.filters["progresso"] = progresso
     return env
 
 
@@ -173,9 +205,17 @@ def construir(f: Fontes, m: Modelo, destino: Path, hoje: date | None = None) -> 
     paginas = [("index.html", "inicio.html", {}), ("404.html", "404.html", {}),
                ("formacao/index.html", "formacao.html", {}),
                ("experiencias/index.html", "experiencias.html", {}),
-               ("projetos/index.html", "projetos.html", {"todos": por_data(m.de("projetos"))})]
+               ("projetos/index.html", "projetos.html", {"todos": por_data(m.de("projetos"))}),
+               ("desenvolvimento/index.html", "desenvolvimento.html", {}),
+               ("cursos/index.html", "cursos.html", {"cursos": por_data(m.de("cursos")),
+                                                     "certificados": por_data(m.de("certificados"))}),
+               ("atividades/index.html", "atividades.html", {"todas": por_data(m.de("atividades")),
+                                                             "calendario": calendario(m.de("atividades"))}),
+               ("biblioteca/index.html", "biblioteca.html", {"documentos": por_data(m.de("documentos")),
+                                                             "referencias": sorted(m.de("referencias"), key=lambda r: r.titulo)})]
     for ent, modelo in (("semestres", "semestre.html"), ("disciplinas", "disciplina.html"),
-                        ("experiencias", "experiencia.html"), ("projetos", "projeto.html")):
+                        ("experiencias", "experiencia.html"), ("projetos", "projeto.html"),
+                        ("trilhas", "trilha.html")):
         for r in m.de(ent):
             rel = {e: por_data(m.ligados(r, e)) for e in ("projetos", "atividades", "disciplinas", "cursos",
                                                          "competencias", "documentos", "trilhas", "semestres",

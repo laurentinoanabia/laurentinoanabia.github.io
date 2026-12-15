@@ -1,0 +1,38 @@
+{% extends "pagina.html" %}
+{% block nome %}Atividades e eventos{% endblock %}
+{% block sub %}<p class="sub">Aulas, eventos e apresentações públicas, em linha do tempo e no calendário. Reuniões internas não aparecem aqui.</p>{% endblock %}
+{% block conteudo %}
+<section class="bloco">
+  <h2>Linha do tempo</h2>
+  <div>
+    <ol class="projetos">
+      {% for a in todas %}
+      <li>
+        <time datetime="{{ a.data }}">{{ a.data|data }}</time>
+        <div>
+          <h3>{% if a|link %}<a href="{{ a|link }}">{{ a.titulo }}</a>{% else %}{{ a.titulo }}{% endif %}</h3>
+          {% if a.resumo or a.descricao %}<p>{{ (a.descricao or a.resumo)|frase }}</p>{% endif %}
+          <p class="meta">{{ a.categoria }}{% if a.equipe %}, em equipe{% endif %}{% if a.status != 'concluído' %}, {{ a.status }}{% endif %}</p>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+<section class="bloco">
+  <h2>Calendário</h2>
+  <div class="calendarios">
+    {% for mes in calendario %}
+    <table class="calendario">
+      <caption>{{ mes.rotulo }}</caption>
+      <thead><tr>{% for d in ['seg','ter','qua','qui','sex','sáb','dom'] %}<th scope="col">{{ d }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for semana in mes.semanas %}<tr>
+          {% for c in semana %}<td{% if c.itens %} class="com"{% endif %}>{% if c.dia %}{% if c.itens %}<a href="{{ c.itens[0]|link }}" title="{{ c.itens|map(attribute='titulo')|join('; ') }}">{{ c.dia }}</a>{% else %}{{ c.dia }}{% endif %}{% endif %}</td>{% endfor %}
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
