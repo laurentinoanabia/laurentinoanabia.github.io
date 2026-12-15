@@ -1,0 +1,20 @@
+{# Lista de registros ligados: título com link, data e uma linha de contexto. #}
+{% macro lista(regs, mostrar_data=true) %}
+<ol class="projetos">
+  {% for a in regs %}
+  <li>
+    {% if mostrar_data %}<time{% if a.data %} datetime="{{ a.data }}"{% endif %}>{{ a.data|mes_ano if a.data else '' }}</time>{% endif %}
+    <div>
+      <h3><a href="{{ a|link }}">{{ a.titulo }}</a></h3>
+      {% if a.resumo %}<p>{{ a.resumo|frase }}</p>{% endif %}
+      {% set cat = a.categorias|join(', ') if a.categorias else a.categoria %}
+      {% if cat or (a.status and a.status != 'concluído') %}
+      <p class="meta">{{ cat or '' }}{% if a.equipe %}, em equipe{% endif %}{% if a.status and a.status != 'concluído' %}{% if cat %}, {% endif %}{{ a.nota_status or a.status }}{% endif %}</p>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}
+
+{% macro situacao(r) %}{{ (r.nota_status or r.status)|capitalize }}{% endmacro %}

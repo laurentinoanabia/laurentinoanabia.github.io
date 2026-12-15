@@ -1,0 +1,12 @@
+{% extends "pagina.html" %}
+{% from "_macros.html" import lista %}
+{% block nome %}Projetos{% endblock %}
+{% block sub %}<p class="sub">{{ todos|length }} projetos, do mais recente ao mais antigo.{% set andam = todos|selectattr('status', 'ne', 'concluído')|list %}{% if andam %} {{ andam|length }} ainda em andamento.{% endif %}</p>{% endblock %}
+{% block conteudo %}
+{% for ano, grupo in todos|groupby('data.year')|reverse %}
+<section class="bloco">
+  <h2>{{ ano }}</h2>
+  <div>{{ lista(grupo|sort(attribute='data', reverse=true)) }}</div>
+</section>
+{% endfor %}
+{% endblock %}

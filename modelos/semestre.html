@@ -1,0 +1,16 @@
+{% extends "pagina.html" %}
+{% from "_macros.html" import lista %}
+{% block nome %}{{ r.nome }}{% endblock %}
+{% block voltar %}<p class="voltar"><a href="/formacao/">Formação</a></p>{% endblock %}
+{% block sub %}<p class="sub">{{ r.ordem }}º período de Ciências Econômicas na UFPB, {{ r.status }}.</p>{% endblock %}
+{% block conteudo %}
+{% if r.resumo %}<section class="bloco"><h2>Resumo</h2><div class="texto">{{ r.resumo|md }}</div></section>{% endif %}
+<section class="bloco">
+  <h2>Disciplinas</h2>
+  <div>
+    {% if rel.disciplinas %}
+    <ul class="simples">{% for d in rel.disciplinas|sort(attribute='titulo') %}<li><a href="{{ d|link }}">{{ d.nome }}</a>{% if d.status != r.status %}, {{ d.status }}{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p class="nota">As disciplinas deste período ainda não foram registradas.</p>{% endif %}
+  </div>
+</section>
+{% endblock %}

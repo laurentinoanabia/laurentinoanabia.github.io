@@ -1,0 +1,12 @@
+{% extends "pagina.html" %}
+{% from "_macros.html" import lista %}
+{% block nome %}{{ r.nome }}{% endblock %}
+{% block voltar %}{% set s = rel.semestres[0] %}<p class="voltar"><a href="/formacao/">Formação</a> · <a href="{{ s|link }}">{{ s.nome }}</a></p>{% endblock %}
+{% block sub %}<p class="sub">Disciplina de {{ rel.semestres[0].nome }}{% if r.codigo %}, código {{ r.codigo }}{% endif %}{% if r.carga_horaria %}, {{ r.carga_horaria }} horas{% endif %}. {{ r.status|capitalize }}.</p>{% endblock %}
+{% block conteudo %}
+{% if r.ementa %}<section class="bloco"><h2>Ementa</h2><div class="texto">{{ r.ementa|md }}</div></section>{% endif %}
+{% if r.conteudos %}<section class="bloco"><h2>Conteúdos</h2><div><ul class="simples">{% for c in r.conteudos %}<li>{{ c }}</li>{% endfor %}</ul></div></section>{% endif %}
+{% if r.materiais %}<section class="bloco"><h2>Materiais</h2><div><p><a href="{{ r.materiais }}">Resumos e exercícios da disciplina no GitHub</a></p></div></section>{% endif %}
+{% if rel.projetos %}<section class="bloco"><h2>Projetos ligados</h2><div>{{ lista(rel.projetos) }}</div></section>{% endif %}
+{% if rel.competencias %}<section class="bloco"><h2>Competências</h2><div><p>{{ rel.competencias|map(attribute='titulo')|join(', ') }}.</p></div></section>{% endif %}
+{% endblock %}

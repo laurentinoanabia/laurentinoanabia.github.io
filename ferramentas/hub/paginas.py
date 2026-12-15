@@ -86,14 +86,40 @@ def regua(f: Fontes, hoje: date) -> dict:
 # Navegação do site. Enquanto uma seção não tem página própria, o link leva ao trecho da página inicial
 # que já mostra esse conteúdo; nenhuma entrada aponta para página vazia.
 SECOES = [
-    ("Formação", "/#formacao"),
-    ("Experiências", "/#experiencia"),
-    ("Projetos", "/#projetos"),
+    ("Formação", "/formacao/"),
+    ("Experiências", "/experiencias/"),
+    ("Projetos", "/projetos/"),
     ("Atividades", "/#recentes"),
     ("Estudos", "/#estudos"),
     ("Competências", "/#competencias"),
     ("Contato", "/#contato"),
 ]
+
+
+# Entidades com página própria no Hub. As demais apontam para a própria url (Sala de Ações, GitHub, arquivo).
+ROTAS = {
+    "semestres": "formacao/{slug}/",
+    "disciplinas": "formacao/disciplinas/{slug}/",
+    "experiencias": "experiencias/{slug}/",
+    "projetos": "projetos/{slug}/",
+}
+
+# Campos do estudo de caso, na ordem de leitura. Campo vazio não aparece.
+CASO = [
+    ("contexto", "Contexto"), ("problema", "Problema ou pergunta"), ("objetivo", "Objetivo"),
+    ("metodologia", "Metodologia"), ("desenvolvimento", "Desenvolvimento"),
+    ("resultados", "Resultados"), ("aprendizados", "Aprendizados"),
+]
+
+
+def link(r) -> str:
+    rota = ROTAS.get(r.entidade)
+    return "/" + rota.format(slug=r.slug) if rota else (r.get("url") or "")
+
+
+def md(t) -> Markup:
+    import markdown
+    return Markup(markdown.markdown(str(t or ""), extensions=["extra"]))
 
 
 def contexto(f: Fontes, m: Modelo, hoje: date) -> dict:
@@ -114,6 +140,7 @@ def contexto(f: Fontes, m: Modelo, hoje: date) -> dict:
         "regua": regua(f, hoje),
         "formacao": formacao,
         "experiencias": [x for x in m.de("experiencias") if x.get("destaque")],
+        "todas_experiencias": sorted(m.de("experiencias"), key=lambda x: (x["status"] != "em andamento", x["nome"])),
         "projetos": por_data([x for x in m.de("projetos") if x.get("destaque")]),
         "trilhas": sorted(m.de("trilhas"), key=lambda t: t["nome"]),
         "competencias": competencias,
@@ -129,6 +156,8 @@ def ambiente() -> Environment:
     env.filters["data"] = data_br
     env.filters["mes_ano"] = mes_ano
     env.filters["frase"] = primeira_frase
+    env.filters["link"] = link
+    env.filters["md"] = md
     return env
 
 
@@ -140,9 +169,22 @@ def construir(f: Fontes, m: Modelo, destino: Path, hoje: date | None = None) -> 
     shutil.copytree(RAIZ / "estatico", destino / "estatico")
     env = ambiente()
     ctx = contexto(f, m, hoje)
-    paginas = {"index.html": "inicio.html", "404.html": "404.html"}
-    for saida, modelo in paginas.items():
-        (destino / saida).write_text(env.get_template(modelo).render(**ctx), encoding="utf-8")
+    por_data = lambda lst: sorted(lst, key=lambda r: r.get("data") or date.min, reverse=True)  # noqa: E731
+    paginas = [("index.html", "inicio.html", {}), ("404.html", "404.html", {}),
+               ("formacao/index.html", "formacao.html", {}),
+               ("experiencias/index.html", "experiencias.html", {}),
+               ("projetos/index.html", "projetos.html", {"todos": por_data(m.de("projetos"))})]
+    for ent, modelo in (("semestres", "semestre.html"), ("disciplinas", "disciplina.html"),
+                        ("experiencias", "experiencia.html"), ("projetos", "projeto.html")):
+        for r in m.de(ent):
+            rel = {e: por_data(m.ligados(r, e)) for e in ("projetos", "atividades", "disciplinas", "cursos",
+                                                         "competencias", "documentos", "trilhas", "semestres",
+                                                         "experiencias")}
+            paginas.append((ROTAS[ent].format(slug=r.slug) + "index.html", modelo, {"r": r, "rel": rel}))
+    for saida, modelo, extra in paginas:
+        alvo = destino / saida
+        alvo.parent.mkdir(parents=True, exist_ok=True)
+        alvo.write_text(env.get_template(modelo).render(**ctx, **extra, caso=CASO), encoding="utf-8")
     (destino / ".nojekyll").write_text("", encoding="utf-8")
     (destino / "dados").mkdir()
     (destino / "dados" / "hub.json").write_text(json.dumps(m.exportar(), ensure_ascii=False, indent=1), encoding="utf-8")

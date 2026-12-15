@@ -1,0 +1,15 @@
+{% extends "pagina.html" %}
+{% from "_macros.html" import lista %}
+{% block nome %}{{ r.nome }}{% endblock %}
+{% block voltar %}<p class="voltar"><a href="/experiencias/">Experiências</a></p>{% endblock %}
+{% block sub %}<p class="sub">{{ r.papel }}, {{ r.organizacao }}. {{ r.inicio }}{% if r.status == 'em andamento' %} até hoje{% elif r.fim %} a {{ r.fim }}{% endif %}.</p>{% endblock %}
+{% block conteudo %}
+<section class="bloco"><h2>Sobre</h2><div class="texto">{{ r.descricao|md }}
+  {% if r.url %}<p><a href="{{ r.url }}">Site da experiência</a></p>{% endif %}</div></section>
+{% if r.responsabilidades %}<section class="bloco"><h2>Responsabilidades</h2><div><ul class="simples">{% for c in r.responsabilidades %}<li>{{ c }}</li>{% endfor %}</ul></div></section>{% endif %}
+{% if r.partes %}<section class="bloco"><h2>Áreas</h2><div><ul class="simples">{% for pt in r.partes %}<li><a href="{{ pt.url }}">{{ pt.rotulo }}</a></li>{% endfor %}</ul></div></section>{% endif %}
+{% if rel.projetos %}<section class="bloco"><h2>Projetos</h2><div>{{ lista(rel.projetos) }}</div></section>{% endif %}
+{% if rel.atividades %}<section class="bloco"><h2>Atividades</h2><div>{{ lista(rel.atividades) }}</div></section>{% endif %}
+{% if rel.cursos %}<section class="bloco"><h2>Cursos</h2><div>{{ lista(rel.cursos) }}</div></section>{% endif %}
+{% if rel.competencias %}<section class="bloco"><h2>Competências</h2><div><p>{{ rel.competencias|map(attribute='titulo')|sort|join(', ') }}.</p></div></section>{% endif %}
+{% endblock %}

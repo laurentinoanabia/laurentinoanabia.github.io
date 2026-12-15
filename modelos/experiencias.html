@@ -1,0 +1,13 @@
+{% extends "pagina.html" %}
+{% block nome %}Experiências{% endblock %}
+{% block conteudo %}
+{% for x in todas_experiencias %}
+<section class="bloco">
+  <h2><a href="{{ x|link }}">{{ x.nome }}</a></h2>
+  <div>
+    <p class="meta">{{ x.papel }}, {{ x.organizacao }}. {{ x.inicio }}{% if x.status == 'em andamento' %} até hoje{% elif x.fim %} a {{ x.fim }}{% endif %}.</p>
+    <div class="texto">{{ x.descricao|md }}</div>
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

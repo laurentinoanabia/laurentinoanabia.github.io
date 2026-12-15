@@ -1,0 +1,20 @@
+{% extends "pagina.html" %}
+{% block nome %}Formação{% endblock %}
+{% block sub %}<p class="sub">Ciências Econômicas (bacharelado), Universidade Federal da Paraíba, desde {{ formacao[0].semestre.nome }}.</p>{% endblock %}
+{% block conteudo %}
+{% for f in formacao|reverse %}
+<section class="bloco" id="s-{{ f.semestre.slug }}">
+  <h2><a href="{{ f.semestre|link }}">{{ f.semestre.nome }}</a></h2>
+  <div>
+    <p class="meta">{{ f.semestre.ordem }}º período, {{ f.semestre.status }}.</p>
+    {% if f.disciplinas %}
+    <ul class="simples">
+      {% for d in f.disciplinas %}<li><a href="{{ d|link }}">{{ d.nome }}</a></li>{% endfor %}
+    </ul>
+    {% else %}
+    <p class="nota">As disciplinas deste período ainda não foram registradas.</p>
+    {% endif %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

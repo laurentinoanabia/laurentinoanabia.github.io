@@ -57,7 +57,7 @@
           <li>
             <time datetime="{{ a.data }}">{{ a.data|data }}</time>
             <div>
-              <h3><a href="{{ a.url }}">{{ a.titulo }}</a></h3>
+              <h3><a href="{{ a|link }}">{{ a.titulo }}</a></h3>
               <p class="meta">{{ {'projetos': 'Projeto', 'atividades': 'Atividade', 'cursos': 'Curso'}[a.entidade] }}{% if a.categoria %}, {{ a.categoria|lower }}{% elif a.categorias %}, {{ a.categorias|join(', ')|lower }}{% endif %}{% if a.status and a.status != 'concluído' %}, {{ a.nota_status or a.status }}{% endif %}</p>
             </div>
           </li>
@@ -71,7 +71,7 @@
       <h2>Formação</h2>
       <div>
         <article class="item">
-          <h3>Ciências Econômicas (bacharelado)</h3>
+          <h3><a href="/formacao/">Ciências Econômicas (bacharelado)</a></h3>
           <p class="meta">Universidade Federal da Paraíba, desde {{ formacao[0].semestre.nome }}.</p>
           {% for f in formacao %}{% if f.disciplinas %}
           <p>Disciplinas de {{ f.semestre.nome }}{% if f.semestre.status != 'concluído' %} ({{ f.semestre.status }}){% endif %}: {{ f.disciplinas|map(attribute='titulo')|join(', ') }}.</p>
@@ -88,7 +88,7 @@
       <div>
         {% for x in experiencias %}
         <article class="item">
-          <h3><a href="{{ x.url }}">{{ x.nome }}</a></h3>
+          <h3><a href="{{ x|link }}">{{ x.nome }}</a></h3>
           <p class="meta">{{ x.papel }}, {{ x.inicio }}{% if x.status == 'em andamento' %} até hoje{% elif x.fim %} a {{ x.fim }}{% endif %}</p>
           <p>{{ x.descricao }}</p>
           {% if x.partes %}
@@ -109,14 +109,14 @@
           <li>
             <time datetime="{{ a.data }}">{{ a.data|mes_ano }}</time>
             <div>
-              <h3><a href="{{ a.url }}">{{ a.titulo }}</a></h3>
+              <h3><a href="{{ a|link }}">{{ a.titulo }}</a></h3>
               <p>{{ a.resumo|frase }}</p>
               <p class="meta">{{ a.categorias|join(', ') }}{% if a.equipe %}, em equipe{% endif %}{% if a.status != 'concluído' %}, {{ a.nota_status or a.status }}{% endif %}</p>
             </div>
           </li>
           {% endfor %}
         </ol>
-        <p class="mais"><a href="{{ sala_url }}atividades/">Todos os trabalhos na Sala de Ações</a></p>
+        <p class="mais"><a href="/projetos/">Todos os {{ n_projetos }} projetos</a> · <a href="{{ sala_url }}atividades/">Trabalhos na Sala de Ações</a></p>
       </div>
     </section>
 
