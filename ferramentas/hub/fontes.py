@@ -1,4 +1,4 @@
-"""Leitura das fontes do Hub: o conteúdo próprio (conteudo/hub.yaml) e o repositório da Sala de Ações.
+"""Leitura do repositório da Sala de Ações (para a régua de trabalhos; o resto passa pelo modelo de dados).
 
 A Sala de Ações não é copiada: o Hub lê as atividades e o perfil direto do repositório Sala_de_acoes
 (público), para que cada trabalho tenha um único lugar de verdade.
@@ -60,17 +60,15 @@ class Atividade:
 
 @dataclass
 class Fontes:
-    hub: dict
     sala_cfg: dict
     atividades: dict[str, Atividade] = field(default_factory=dict)
     areas: dict[str, str] = field(default_factory=dict)
 
 
 def carregar() -> Fontes:
-    hub = ler_yaml(RAIZ / "conteudo" / "hub.yaml")
     sala = pasta_sala()
     cfg = ler_yaml(sala / "portfolio" / "site.yaml")
-    f = Fontes(hub=hub, sala_cfg=cfg)
+    f = Fontes(sala_cfg=cfg)
     f.areas = {a["id"]: a["nome"] for a in cfg.get("areas", [])}
     for p in sorted((sala / "portfolio" / "conteudo" / "atividades").glob("*.yaml")):
         if p.name.startswith("_"):

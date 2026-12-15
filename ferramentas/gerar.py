@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from hub.checar import checar  # noqa: E402
 from hub.fontes import RAIZ, carregar  # noqa: E402
+from hub.modelo import Modelo  # noqa: E402
 from hub.paginas import Erro, construir  # noqa: E402
 
 
@@ -27,7 +28,13 @@ def main() -> int:
     a = ap.parse_args()
     destino = Path(a.destino)
     try:
-        n = construir(carregar(), destino)
+        m = Modelo()
+        if m.erros:
+            print("Dados com problema:")
+            for e in m.erros:
+                print(" -", e)
+            return 1
+        n = construir(carregar(), m, destino)
     except Erro as e:
         print(f"Erro: {e}")
         return 1

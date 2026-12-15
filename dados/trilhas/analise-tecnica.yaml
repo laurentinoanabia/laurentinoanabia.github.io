@@ -1,0 +1,16 @@
+nome: Análise técnica
+categoria: Análise técnica
+status: em andamento
+objetivo: Dominar os fundamentos de análise técnica e testá-los com regras fixas em séries reais, comparando com
+  Buy and Hold.
+conteudo:
+- Teoria de Dow
+- Suportes, resistências e tendências
+- Médias móveis
+- MACD
+- OBV, IFR e Bandas de Bollinger
+projetos:
+- projetos/resumos-analise-tecnica
+- projetos/obv-ifr-bollinger-alos3-tims3
+competencias:
+- competencias/analise-tecnica

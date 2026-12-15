@@ -9,7 +9,10 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup, escape
 
+import json
+
 from .fontes import RAIZ, SALA_URL, Fontes
+from .modelo import Modelo
 
 MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
 # Mesmas cores de área do site da Sala de Ações, para que um ponto aqui e uma página lá falem a mesma língua.
@@ -80,35 +83,26 @@ def regua(f: Fontes, hoje: date) -> dict:
     }
 
 
-def atividades_por_id(f: Fontes, ids: list[str], onde: str):
-    faltam = [i for i in ids if i not in f.atividades]
-    if faltam:
-        raise Erro(f"{onde}: atividade inexistente na Sala de Ações: {', '.join(faltam)}")
-    return [f.atividades[i] for i in ids]
-
-
-def contexto(f: Fontes, hoje: date) -> dict:
-    h = f.hub
-    competencias = [{"nome": c["nome"], "evidencias": atividades_por_id(f, c.get("evidencias", []), c["nome"])}
-                    for c in h.get("competencias", [])]
-    estudos = []
-    for e in h.get("estudos", []):
-        estudos.append({**e, "atividades": atividades_por_id(f, e.get("atividades", []), e["nome"])})
-    experiencias = []
-    for x in h.get("experiencias", []):
-        partes = [{"rotulo": p["rotulo"], "url": SALA_URL + p["caminho"]} for p in x.get("partes", [])]
-        experiencias.append({**x, "partes": partes})
+def contexto(f: Fontes, m: Modelo, hoje: date) -> dict:
+    def por_data(lst):
+        return sorted(lst, key=lambda r: r.get("data") or date.min, reverse=True)
+    semestres = sorted(m.de("semestres"), key=lambda r: r["ordem"])
+    formacao = [{"semestre": s, "disciplinas": sorted(m.ligados(s, "disciplinas"), key=lambda d: d["nome"])}
+                for s in semestres]
+    competencias = [{"nome": c["nome"], "evidencias": [m.registros[i] for i in c["evidencias"]]}
+                    for c in sorted(m.de("competencias"), key=lambda c: c["nome"])]
     return {
-        "h": h,
+        "p": m.perfil,
         "hoje": hoje,
         "regua": regua(f, hoje),
-        "experiencias": experiencias,
-        "projetos": atividades_por_id(f, h.get("projetos", []), "projetos"),
-        "estudos": estudos,
+        "formacao": formacao,
+        "experiencias": [x for x in m.de("experiencias") if x.get("destaque")],
+        "projetos": por_data([x for x in m.de("projetos") if x.get("destaque")]),
+        "trilhas": sorted(m.de("trilhas"), key=lambda t: t["nome"]),
         "competencias": competencias,
-        "areas": f.areas,
-        "n_atividades": len(f.atividades),
+        "n_projetos": len(m.de("projetos")),
         "sala_url": SALA_URL,
+        "registros": m.registros,
     }
 
 
@@ -121,16 +115,18 @@ def ambiente() -> Environment:
     return env
 
 
-def construir(f: Fontes, destino: Path, hoje: date | None = None) -> int:
+def construir(f: Fontes, m: Modelo, destino: Path, hoje: date | None = None) -> int:
     hoje = hoje or date.today()
     if destino.exists():
         shutil.rmtree(destino)
     destino.mkdir(parents=True)
     shutil.copytree(RAIZ / "estatico", destino / "estatico")
     env = ambiente()
-    ctx = contexto(f, hoje)
+    ctx = contexto(f, m, hoje)
     paginas = {"index.html": "inicio.html", "404.html": "404.html"}
     for saida, modelo in paginas.items():
         (destino / saida).write_text(env.get_template(modelo).render(**ctx), encoding="utf-8")
     (destino / ".nojekyll").write_text("", encoding="utf-8")
+    (destino / "dados").mkdir()
+    (destino / "dados" / "hub.json").write_text(json.dumps(m.exportar(), ensure_ascii=False, indent=1), encoding="utf-8")
     return len(paginas)

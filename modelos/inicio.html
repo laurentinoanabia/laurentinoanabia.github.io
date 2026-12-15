@@ -12,9 +12,9 @@
 </header>
 <main id="conteudo">
   <section class="abertura largura">
-    {% set partes = h.nome.rsplit(' ', 1) %}
+    {% set partes = p.nome.rsplit(' ', 1) %}
     <h1 class="nome">{{ partes[0] }}<br>{{ partes[1] }}</h1>
-    <p class="apresentacao">{{ h.apresentacao }}</p>
+    <p class="apresentacao">{{ p.apresentacao }}</p>
   </section>
 
   {% set r = regua %}
@@ -53,16 +53,16 @@
     <section id="formacao" class="bloco">
       <h2>Formação</h2>
       <div>
-        {% for f in h.formacao %}
         <article class="item">
-          <h3>{{ f.curso }}</h3>
-          <p class="meta">{{ f.instituicao }}, desde {{ f.inicio }}. {{ f.situacao|capitalize }}.</p>
-          {% for periodo, lista in f.disciplinas.items() %}
-          <p>Disciplinas de {{ periodo }}: {{ lista|join(', ') }}.</p>
-          {% endfor %}
-          {% if f.materiais %}<p><a href="{{ f.materiais.url }}">{{ f.materiais.rotulo }}</a></p>{% endif %}
+          <h3>Ciências Econômicas (bacharelado)</h3>
+          <p class="meta">Universidade Federal da Paraíba, desde {{ formacao[0].semestre.nome }}.</p>
+          {% for f in formacao %}{% if f.disciplinas %}
+          <p>Disciplinas de {{ f.semestre.nome }}{% if f.semestre.status != 'concluído' %} ({{ f.semestre.status }}){% endif %}: {{ f.disciplinas|map(attribute='titulo')|join(', ') }}.</p>
+          {% endif %}{% endfor %}
+          {% for f in formacao %}{% if f.disciplinas|selectattr('materiais')|list %}
+          <p><a href="{{ f.disciplinas[0].materiais.rsplit('/tree/', 1)[0] }}">Materiais de estudo de {{ f.semestre.nome }}</a></p>
+          {% endif %}{% endfor %}
         </article>
-        {% endfor %}
       </div>
     </section>
 
@@ -72,11 +72,11 @@
         {% for x in experiencias %}
         <article class="item">
           <h3><a href="{{ x.url }}">{{ x.nome }}</a></h3>
-          <p class="meta">{{ x.papel }}, {{ x.periodo }}</p>
+          <p class="meta">{{ x.papel }}, {{ x.inicio }}{% if x.status == 'em andamento' %} até hoje{% elif x.fim %} a {{ x.fim }}{% endif %}</p>
           <p>{{ x.descricao }}</p>
           {% if x.partes %}
           <ul class="partes">
-            {% for p in x.partes %}<li><a href="{{ p.url }}">{{ p.rotulo }}</a></li>{% endfor %}
+            {% for pt in x.partes %}<li><a href="{{ pt.url }}">{{ pt.rotulo }}</a></li>{% endfor %}
           </ul>
           {% endif %}
         </article>
@@ -94,25 +94,25 @@
             <div>
               <h3><a href="{{ a.url }}">{{ a.titulo }}</a></h3>
               <p>{{ a.resumo|frase }}</p>
-              <p class="meta">{{ areas.get(a.area, a.area) }}{% if a.equipe %}, em equipe{% endif %}{% if a.status and a.status != 'concluída' %}, {{ a.status }}{% endif %}</p>
+              <p class="meta">{{ a.categorias|join(', ') }}{% if a.equipe %}, em equipe{% endif %}{% if a.status != 'concluído' %}, {{ a.nota_status or a.status }}{% endif %}</p>
             </div>
           </li>
           {% endfor %}
         </ol>
-        <p class="mais"><a href="{{ sala_url }}atividades/">Todos os {{ n_atividades }} trabalhos na Sala de Ações</a></p>
+        <p class="mais"><a href="{{ sala_url }}atividades/">Todos os trabalhos na Sala de Ações</a></p>
       </div>
     </section>
 
     <section id="estudos" class="bloco">
       <h2>Estudos para a carreira</h2>
       <div>
-        {% for e in estudos %}
+        {% for t in trilhas %}
         <article class="item">
-          <h3>{% if e.url %}<a href="{{ e.url }}">{{ e.nome }}</a>{% else %}{{ e.nome }}{% endif %}</h3>
-          <p class="meta">{{ e.status|capitalize }}</p>
-          <p>{{ e.resumo }}</p>
-          {% if e.atividades %}
-          <ul class="partes">{% for a in e.atividades %}<li><a href="{{ a.url }}">{{ a.titulo }}</a></li>{% endfor %}</ul>
+          <h3>{% if t.url %}<a href="{{ t.url }}">{{ t.nome }}</a>{% else %}{{ t.nome }}{% endif %}</h3>
+          <p class="meta">{{ t.status|capitalize }}{% if t.carga_planejada %}, {{ t.carga_planejada }} horas planejadas{% endif %}</p>
+          <p>{{ t.objetivo }}</p>
+          {% if t.projetos %}
+          <ul class="partes">{% for pid in t.projetos %}{% set a = registros[pid] %}<li><a href="{{ a.url }}">{{ a.titulo }}</a></li>{% endfor %}</ul>
           {% endif %}
         </article>
         {% endfor %}
@@ -138,7 +138,7 @@
       <h2>Contato</h2>
       <div>
         <ul class="contato">
-          {% for c in h.contato %}<li><a href="{{ c.url }}">{{ c.rotulo }}</a></li>{% endfor %}
+          {% for c in p.contato %}<li><a href="{{ c.url }}">{{ c.rotulo }}</a></li>{% endfor %}
         </ul>
       </div>
     </section>
