@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block corpo %}
+<header class="topo largura">
+  <nav aria-label="Seções da página">
+    <a href="#formacao">Formação</a>
+    <a href="#experiencia">Experiência</a>
+    <a href="#projetos">Projetos</a>
+    <a href="#estudos">Estudos</a>
+    <a href="#competencias">Competências</a>
+    <a href="#contato">Contato</a>
+  </nav>
+</header>
+<main id="conteudo">
+  <section class="abertura largura">
+    {% set partes = h.nome.rsplit(' ', 1) %}
+    <h1 class="nome">{{ partes[0] }}<br>{{ partes[1] }}</h1>
+    <p class="apresentacao">{{ h.apresentacao }}</p>
+  </section>
+
+  {% set r = regua %}
+  <section class="faixa" aria-labelledby="t-regua">
+    <div class="largura">
+      <div class="faixa-topo">
+        <h2 id="t-regua">Trabalhos desde o ingresso</h2>
+        <p>{{ r.total }} trabalhos datados da Sala de Ações, de {{ r.primeiro }} a {{ r.ultimo }}. Cada ponto abre o trabalho.</p>
+      </div>
+      <div class="regua">
+        <svg viewBox="0 0 {{ r.w }} {{ r.h }}" role="img" aria-labelledby="t-regua" preserveAspectRatio="xMidYMid meet">
+          <line x1="{{ r.x0 }}" x2="{{ r.x1 }}" y1="{{ r.base }}" y2="{{ r.base }}" class="eixo"/>
+          {% for m in r.marcas %}
+          <line x1="{{ m.x }}" x2="{{ m.x }}" y1="{{ r.base }}" y2="{{ r.base + 6 }}" class="tique"/>
+          {% if m.rotulo %}<text x="{{ m.meio }}" y="{{ r.base + 22 }}" class="mes">{{ m.rotulo }}</text>{% endif %}
+          {% endfor %}
+          <text x="{{ r.marcas[0].x }}" y="{{ r.base - 84 }}" class="marco">ingresso, 2026.1</text>
+          <line x1="{{ r.marcas[0].x }}" x2="{{ r.marcas[0].x }}" y1="{{ r.base - 78 }}" y2="{{ r.base }}" class="marco-linha"/>
+          <line x1="{{ r.hoje_x }}" x2="{{ r.hoje_x }}" y1="{{ r.base - 78 }}" y2="{{ r.base }}" class="hoje"/>
+          <text x="{{ r.hoje_x }}" y="{{ r.base - 84 }}" class="marco" text-anchor="end">hoje</text>
+          {% for p in r.pontos %}
+          <a href="{{ p.a.url }}"><title>{{ p.a.data|data }}: {{ p.a.titulo }}</title>
+            <circle cx="{{ p.x }}" cy="{{ p.y }}" r="6.5" fill="{{ p.cor }}"/></a>
+          {% endfor %}
+        </svg>
+      </div>
+      <script>/* no celular a régua rola: começa mostrando os meses mais recentes */
+        (function (r) { r.scrollLeft = r.scrollWidth; })(document.currentScript.previousElementSibling);</script>
+      <ul class="legenda">
+        {% for l in r.legenda %}<li><span style="background:{{ l.cor }}"></span>{{ l.nome }}</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <div class="cv largura">
+    <section id="formacao" class="bloco">
+      <h2>Formação</h2>
+      <div>
+        {% for f in h.formacao %}
+        <article class="item">
+          <h3>{{ f.curso }}</h3>
+          <p class="meta">{{ f.instituicao }}, desde {{ f.inicio }}. {{ f.situacao|capitalize }}.</p>
+          {% for periodo, lista in f.disciplinas.items() %}
+          <p>Disciplinas de {{ periodo }}: {{ lista|join(', ') }}.</p>
+          {% endfor %}
+          {% if f.materiais %}<p><a href="{{ f.materiais.url }}">{{ f.materiais.rotulo }}</a></p>{% endif %}
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="experiencia" class="bloco">
+      <h2>Experiência</h2>
+      <div>
+        {% for x in experiencias %}
+        <article class="item">
+          <h3><a href="{{ x.url }}">{{ x.nome }}</a></h3>
+          <p class="meta">{{ x.papel }}, {{ x.periodo }}</p>
+          <p>{{ x.descricao }}</p>
+          {% if x.partes %}
+          <ul class="partes">
+            {% for p in x.partes %}<li><a href="{{ p.url }}">{{ p.rotulo }}</a></li>{% endfor %}
+          </ul>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="projetos" class="bloco">
+      <h2>Projetos</h2>
+      <div>
+        <ol class="projetos">
+          {% for a in projetos %}
+          <li>
+            <time datetime="{{ a.data }}">{{ a.data|mes_ano }}</time>
+            <div>
+              <h3><a href="{{ a.url }}">{{ a.titulo }}</a></h3>
+              <p>{{ a.resumo|frase }}</p>
+              <p class="meta">{{ areas.get(a.area, a.area) }}{% if a.equipe %}, em equipe{% endif %}{% if a.status and a.status != 'concluída' %}, {{ a.status }}{% endif %}</p>
+            </div>
+          </li>
+          {% endfor %}
+        </ol>
+        <p class="mais"><a href="{{ sala_url }}atividades/">Todos os {{ n_atividades }} trabalhos na Sala de Ações</a></p>
+      </div>
+    </section>
+
+    <section id="estudos" class="bloco">
+      <h2>Estudos</h2>
+      <div>
+        {% for e in estudos %}
+        <article class="item">
+          <h3>{% if e.url %}<a href="{{ e.url }}">{{ e.nome }}</a>{% else %}{{ e.nome }}{% endif %}</h3>
+          <p class="meta">{{ e.status|capitalize }}</p>
+          <p>{{ e.resumo }}</p>
+          {% if e.atividades %}
+          <ul class="partes">{% for a in e.atividades %}<li><a href="{{ a.url }}">{{ a.titulo }}</a></li>{% endfor %}</ul>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="competencias" class="bloco">
+      <h2>Competências</h2>
+      <div>
+        <p class="nota">Cada competência aponta para os trabalhos que a demonstram.</p>
+        <dl class="competencias">
+          {% for c in competencias %}
+          <div>
+            <dt>{{ c.nome }}</dt>
+            <dd><ul>{% for a in c.evidencias %}<li><a href="{{ a.url }}">{{ a.titulo }}</a></li>{% endfor %}</ul></dd>
+          </div>
+          {% endfor %}
+        </dl>
+      </div>
+    </section>
+
+    <section id="contato" class="bloco">
+      <h2>Contato</h2>
+      <div>
+        <ul class="contato">
+          {% for c in h.contato %}<li><a href="{{ c.url }}">{{ c.rotulo }}</a></li>{% endfor %}
+        </ul>
+      </div>
+    </section>
+  </div>
+</main>
+{% endblock %}

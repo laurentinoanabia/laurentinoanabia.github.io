@@ -1,0 +1,48 @@
+"""Gera o site público do Academic & Career Hub em _site/.
+
+Uso:
+    python ferramentas/gerar.py            # gera
+    python ferramentas/gerar.py --checar   # gera e confere links e termos proibidos (falha se houver problema)
+
+A Sala de Ações é lida do repositório Sala_de_acoes: defina SALA_DIR para usar uma cópia local;
+sem SALA_DIR, o script faz um clone raso em _fontes/.
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from hub.checar import checar  # noqa: E402
+from hub.fontes import RAIZ, carregar  # noqa: E402
+from hub.paginas import Erro, construir  # noqa: E402
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--checar", action="store_true")
+    ap.add_argument("--destino", default=str(RAIZ / "_site"))
+    a = ap.parse_args()
+    destino = Path(a.destino)
+    try:
+        n = construir(carregar(), destino)
+    except Erro as e:
+        print(f"Erro: {e}")
+        return 1
+    print(f"Hub gerado em {destino}: {n} páginas.")
+    if a.checar:
+        problemas = checar(destino)
+        erros = [p for p in problemas if not p.startswith("aviso:")]
+        for p in problemas:
+            print(" -", p)
+        if erros:
+            print(f"Checagem: {len(erros)} problema(s).")
+            return 1
+        print("Checagem: nenhum problema encontrado.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

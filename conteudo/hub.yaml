@@ -1,0 +1,105 @@
+# Academic & Career Hub: parte pública.
+# Regras: nada sem fonte; nada privado (notas, reuniões, nomes de professores, colegas ou coordenação);
+# sem citar a disciplina TPAE; trabalho coletivo aparece como "em equipe".
+# O que vem da Sala de Ações (atividades, datas, perfil) é lido do repositório Sala_de_acoes, não copiado aqui:
+# aqui só se escreve o que não existe lá, e as atividades são citadas pelo id (nome do arquivo YAML).
+
+nome: Ana Beatriz Laurentino
+url_base: https://laurentinoanabia.github.io/
+apresentacao: >-
+  Estudante de Ciências Econômicas na Universidade Federal da Paraíba. Lidero o Setor Básico da Sala de
+  Ações, onde acompanho 20 empresas da B3 com análise fundamentalista, estudos setoriais e análise
+  técnica, e construo as ferramentas de dados que sustentam esse trabalho.
+
+formacao:
+  - curso: Ciências Econômicas (bacharelado)
+    instituicao: Universidade Federal da Paraíba
+    inicio: 2026.1
+    situacao: em curso, 2º período em 2026.2
+    disciplinas:
+      # Fonte: repositório público estudos_faculdadep2 (sem notas, sem professores).
+      2026.2:
+        - Princípios de Macroeconomia
+        - Estatística Econômica I
+        - Matemática Aplicada à Economia I
+        - Cálculo 2
+        - História do Pensamento Econômico
+        - Introdução ao Estudo do Direito
+    materiais:
+      rotulo: Materiais de estudo do 2º período
+      url: https://github.com/laurentinoanabia/estudos_faculdadep2
+
+experiencias:
+  - id: sala-de-acoes
+    nome: Sala de Ações UFPB
+    papel: Líder do Setor Básico
+    periodo: 2026 até hoje
+    url: https://laurentinoanabia.github.io/Sala_de_acoes/
+    descricao: >-
+      Projeto de extensão da UFPB dedicado à análise de empresas listadas na B3. Coordeno o
+      acompanhamento das 20 empresas do Setor Básico: boletins executivos trimestrais, boletins
+      setoriais semanais, base fundamentalista com dados da CVM e a mentoria de análise técnica.
+    partes:
+      - rotulo: Empresas e boletins executivos
+        caminho: fundamentalista/
+      - rotulo: Base fundamentalista (CVM)
+        caminho: fundamentalista/base/
+      - rotulo: Estudos setoriais
+        caminho: setorial/
+      - rotulo: Análise técnica
+        caminho: analise-tecnica/
+      - rotulo: Atividades
+        caminho: atividades/
+      - rotulo: Biblioteca
+        caminho: biblioteca/
+  - id: educacao-financeira
+    nome: Projeto de educação financeira com o CORECON-PB
+    papel: Pesquisa e aulas, em equipe
+    periodo: 2026.2
+    url: https://laurentinoanabia.github.io/Sala_de_acoes/educacao-financeira/
+    descricao: >-
+      Pesquisa com 60 estudantes da UFPB para o Glossário da Economia do CORECON-PB e aulas de
+      educação financeira para o ensino médio.
+
+# Projetos em destaque: ids das atividades da Sala de Ações, na ordem em que aparecem.
+projetos:
+  - base-fundamentalista-cvm
+  - boletins-executivos-3t26
+  - curso-analise-tecnica
+  - klabin-x-suzano
+  - setor-saude-b3
+  - aula-tesouro-direto-cdb
+
+estudos:
+  - nome: BI em 30 dias
+    status: planejado
+    resumo: >-
+      Plano de 30 horas (uma por dia) para executar um projeto de BI de ponta a ponta com dados do
+      Banco Central: planilhas, SQL, Python com Pandas, estatística descritiva e Power BI, aplicados a
+      inflação, juros e consumo no Brasil (2015 a 2026).
+    url: https://github.com/laurentinoanabia/bi-30dias
+  - nome: Análise técnica
+    status: em andamento
+    resumo: >-
+      Teoria de Dow, médias móveis, MACD, OBV, IFR e Bandas de Bollinger, com resumos frente e verso
+      e exercícios refeitos à mão em ALOS3 e TIMS3.
+    atividades: [resumos-analise-tecnica, obv-ifr-bollinger-alos3-tims3]
+
+# Competências e as atividades que as comprovam (ids da Sala de Ações). Sem nível autodeclarado no público.
+competencias:
+  - nome: Análise fundamentalista
+    evidencias: [boletins-executivos-3t26, balanco-vertical-klabin, analise-dfp-braskem-2025, klabin-x-suzano]
+  - nome: Estudos setoriais
+    evidencias: [boletins-setoriais-semanais, setor-saude-b3, mercado-celulose-embalagens, setor-consumo-semana-44]
+  - nome: Análise técnica
+    evidencias: [curso-analise-tecnica, obv-ifr-bollinger-alos3-tims3, resumos-analise-tecnica]
+  - nome: Dados e automação em Python
+    evidencias: [base-fundamentalista-cvm, repositorio-setor-basico]
+  - nome: Comunicação e ensino
+    evidencias: [aula-tesouro-direto-cdb, tribunal-poupanca-tesouro, enex-2026, sinteses-setor-basico]
+  - nome: Liderança e organização de equipe
+    evidencias: [repositorio-setor-basico, boletins-executivos-3t26]
+
+contato:
+  - rotulo: GitHub
+    url: https://github.com/laurentinoanabia
