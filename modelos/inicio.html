@@ -1,20 +1,18 @@
 {% extends "base.html" %}
 {% block corpo %}
-<header class="topo largura">
-  <nav aria-label="Seções da página">
-    <a href="#formacao">Formação</a>
-    <a href="#experiencia">Experiência</a>
-    <a href="#projetos">Projetos</a>
-    <a href="#estudos">Estudos</a>
-    <a href="#competencias">Competências</a>
-    <a href="#contato">Contato</a>
-  </nav>
-</header>
 <main id="conteudo">
   <section class="abertura largura">
     {% set partes = p.nome.rsplit(' ', 1) %}
     <h1 class="nome">{{ partes[0] }}<br>{{ partes[1] }}</h1>
     <p class="apresentacao">{{ p.apresentacao }}</p>
+    {% if p.interesses %}<p class="interesses">Interesses: {{ p.interesses|join(', ') }}.</p>{% endif %}
+    {% if indicadores %}
+    <dl class="indicadores" aria-label="Indicadores calculados dos registros">
+      {% for i in indicadores %}
+      <div><dt>{{ i.rotulo }}</dt><dd>{{ i.valor }}</dd>{% if i.detalhe %}<dd class="detalhe">{{ i.detalhe }}</dd>{% endif %}</div>
+      {% endfor %}
+    </dl>
+    {% endif %}
   </section>
 
   {% set r = regua %}
@@ -50,6 +48,25 @@
   </section>
 
   <div class="cv largura">
+    {% if recentes %}
+    <section id="recentes" class="bloco">
+      <h2>Atividades recentes</h2>
+      <div>
+        <ol class="projetos">
+          {% for a in recentes %}
+          <li>
+            <time datetime="{{ a.data }}">{{ a.data|data }}</time>
+            <div>
+              <h3><a href="{{ a.url }}">{{ a.titulo }}</a></h3>
+              <p class="meta">{{ {'projetos': 'Projeto', 'atividades': 'Atividade', 'cursos': 'Curso'}[a.entidade] }}{% if a.categoria %}, {{ a.categoria|lower }}{% elif a.categorias %}, {{ a.categorias|join(', ')|lower }}{% endif %}{% if a.status and a.status != 'concluído' %}, {{ a.nota_status or a.status }}{% endif %}</p>
+            </div>
+          </li>
+          {% endfor %}
+        </ol>
+      </div>
+    </section>
+    {% endif %}
+
     <section id="formacao" class="bloco">
       <h2>Formação</h2>
       <div>

@@ -71,11 +71,10 @@ lugares para a mesma prova.
 | Ordem | privado cedo (Etapa 2) | público primeiro (Fases 2 a 5), privado na Fase 6 |
 | Dados públicos | YAML solto (`hub.yaml`) | esquema único, um arquivo por registro, validação e testes |
 | Banco privado | tabelas desenhadas à parte | SQL gerado do mesmo esquema |
-| Paleta | vinho e rosé (igual à Sala de Ações) | azul-petróleo, verde acinzentado, off-white e grafite (Fase 2) |
+| Paleta | vinho e rosé (igual à Sala de Ações) | mantido vinho e rosé (decisão de 15/12) |
 | Meu Ano | não considerado | importar faculdade e agenda na Fase 6 |
 
-**Sobre a paleta:** em 14/12 você recusou um visual em azul-petróleo (PR #14 da Sala de Ações). A Fase 2 vai mostrar
-prévias antes de qualquer merge, mas vale você confirmar que a mudança é desejada, já que o vinho foi a sua escolha.
+**Sobre a paleta:** o briefing sugeria azul-petróleo, mas em 15/12 a decisão foi manter vinho e rosé.
 
 ## 4. Arquivos
 
@@ -92,8 +91,8 @@ prévias antes de qualquer merge, mas vale você confirmar que a mudança é des
 ## 5. Plano por fase
 
 1. **Auditoria, arquitetura e dados (feita neste PR).** Testes: 11 testes do modelo e checagem do site.
-2. **Identidade visual e nova página inicial.** Prévias de duas direções na paleta pedida, indicadores calculados,
-   atividades recentes.
+2. **Identidade visual e nova página inicial.** Navegação do site, indicadores calculados, interesses e atividades
+   recentes, em vinho e rosé.
 3. **Formação, experiências e projetos.** Uma página por semestre, disciplina, experiência e projeto (estudo de caso
    com os 15 campos; os vazios aparecem como "a preencher" só para você, nunca no público).
 4. **Desenvolvimento profissional, cursos, atividades e biblioteca.** Inclui linha do tempo e calendário públicos
