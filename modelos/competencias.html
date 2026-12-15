@@ -1,0 +1,34 @@
+{% extends "pagina.html" %}
+{% block nome %}Competências{% endblock %}
+{% block sub %}<p class="sub">Cada competência mostra os registros que a demonstram. O nível só aparece quando foi registrado por mim; nenhum nível é atribuído automaticamente.</p>{% endblock %}
+{% block conteudo %}
+<div class="matriz-rolagem">
+<table class="matriz">
+  <thead>
+    <tr><th scope="col">Competência</th><th scope="col">Nível</th>{% for e in evid %}<th scope="col">{{ rotulos[e] }}s</th>{% endfor %}</tr>
+  </thead>
+  <tbody>
+    {% for l in matriz %}
+    <tr>
+      <th scope="row"><a href="#c-{{ l.c.slug }}">{{ l.c.nome }}</a><span class="meta">{{ l.c.categoria }}</span></th>
+      <td>{{ l.c.nivel or '' }}</td>
+      {% for e in evid %}<td class="n">{{ l.por_tipo[e]|length or '' }}</td>{% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% for l in matriz %}
+<section class="bloco" id="c-{{ l.c.slug }}">
+  <h2>{{ l.c.nome }}</h2>
+  <div>
+    <p class="meta">{{ l.c.categoria }}{% if l.c.nivel %}, nível {{ l.c.nivel }}{% endif %}. {{ l.total }} {{ 'evidência' if l.total == 1 else 'evidências' }}.</p>
+    {% if l.c.descricao %}<div class="texto">{{ l.c.descricao|md }}</div>{% endif %}
+    {% for e in evid %}{% if l.por_tipo[e] %}
+    <p class="rotulo-grupo">{{ rotulos[e] }}s</p>
+    <ul class="simples">{% for r in l.por_tipo[e] %}<li><a href="{{ r|link }}">{{ r.titulo }}</a>{% if r.data %} <span class="meta">{{ r.data|mes_ano }}</span>{% endif %}</li>{% endfor %}</ul>
+    {% endif %}{% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

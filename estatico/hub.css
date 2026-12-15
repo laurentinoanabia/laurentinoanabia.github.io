@@ -142,6 +142,29 @@ p { margin: 0 0 .7em; }
   border-radius: 50%; background: var(--vinho); color: #fff; text-decoration: none; font-weight: 600; }
 .docs .meta { margin-left: 6px; font-size: .85rem; }
 
+/* Filtros e busca (aparecem só com JavaScript). */
+.filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 8px; }
+.filtro button { font: inherit; font-size: .9rem; color: var(--texto); background: none; border: 1px solid var(--linha);
+  border-radius: 999px; padding: 6px 14px; cursor: pointer; min-height: 36px; }
+.filtro button:hover { border-color: var(--vinho); color: var(--vinho); }
+.filtro button[aria-pressed="true"] { background: var(--vinho); border-color: var(--vinho); color: #fff; }
+.filtro button:focus-visible, .busca :focus-visible { outline: 2px solid var(--vinho); outline-offset: 2px; }
+.campo-texto input, .busca select { font: inherit; color: var(--tinta); background: var(--papel); border: 1px solid var(--linha);
+  border-radius: 4px; padding: 8px 10px; min-height: 42px; }
+.filtro .campo-texto input { width: min(24rem, 100%); }
+.busca { display: grid; grid-template-columns: 2fr repeat(4, minmax(0, 1fr)); gap: 12px 16px; margin: 0 0 18px; }
+.busca label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--suave); }
+.busca input, .busca select { width: 100%; }
+.rotulo-grupo { margin: 16px 0 2px; color: var(--suave); font-size: .9rem; }
+.matriz-rolagem { overflow-x: auto; margin: 0 0 24px; }
+.matriz { border-collapse: collapse; width: 100%; min-width: 44rem; font-variant-numeric: tabular-nums; }
+.matriz th, .matriz td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--linha); vertical-align: top; }
+.matriz thead th { font-weight: 500; font-size: .85rem; color: var(--suave); }
+.matriz tbody th { font-weight: 600; color: var(--tinta); }
+.matriz tbody th .meta { display: block; font-weight: 400; font-size: .85rem; }
+.matriz td.n { color: var(--vinho); font: 400 1.35rem/1 var(--serif); }
+[hidden] { display: none !important; }
+
 .rodape { border-top: 1px solid var(--linha); padding: 28px 0 40px; color: var(--suave); font-size: .9rem; }
 .rodape-in { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 40px; }
 .rodape p { margin: 0; max-width: 40em; }
@@ -155,6 +178,8 @@ p { margin: 0 0 .7em; }
   .bloco { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 34px 0 30px; }
   .bloco > h2 { position: static; font-size: 1.75rem; }
   .competencias > div { grid-template-columns: 1fr; gap: 4px; }
+  .busca { grid-template-columns: 1fr 1fr; }
+  .busca .campo-texto { grid-column: 1 / -1; }
   .projetos li { grid-template-columns: 1fr; gap: 2px; }
 }
 @media print {

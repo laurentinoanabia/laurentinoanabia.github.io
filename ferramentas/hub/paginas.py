@@ -93,9 +93,36 @@ SECOES = [
     ("Estudos", "/desenvolvimento/"),
     ("Cursos", "/cursos/"),
     ("Biblioteca", "/biblioteca/"),
-    ("Competências", "/#competencias"),
+    ("Competências", "/competencias/"),
     ("Contato", "/#contato"),
+    ("Buscar", "/buscar/"),
 ]
+
+ROTULOS = {"projetos": "Projeto", "cursos": "Curso", "atividades": "Atividade", "disciplinas": "Disciplina",
+           "trilhas": "Estudo", "experiencias": "Experiência", "documentos": "Documento", "semestres": "Semestre",
+           "competencias": "Competência", "referencias": "Referência", "certificados": "Certificado"}
+EVIDENCIAS = ["projetos", "cursos", "atividades", "trilhas", "disciplinas", "experiencias"]
+
+
+def matriz(m: Modelo) -> list[dict]:
+    """Competências com as evidências ligadas, por tipo de registro. Nível só se a dona registrou."""
+    linhas = []
+    for c in sorted(m.de("competencias"), key=lambda c: (c["categoria"], c["nome"])):
+        por_tipo = {e: m.ligados(c, e) for e in EVIDENCIAS}
+        linhas.append({"c": c, "por_tipo": por_tipo, "total": sum(len(v) for v in por_tipo.values())})
+    return linhas
+
+
+def exportar(m: Modelo) -> dict:
+    """hub.json para a busca: o índice do modelo com o endereço de cada registro e o nome do tipo."""
+    dados = m.exportar()
+    nomes = {r.id: r.titulo for r in m.registros.values()}
+    for d in dados["registros"]:
+        r = m.registros[d["id"]]
+        d["pagina"] = link(r)
+        d["tipo_nome"] = ROTULOS.get(r.entidade, r.entidade)
+        d["competencias_nomes"] = [nomes[i] for i in d["ligacoes"] if i.startswith("competencias/")]
+    return dados
 
 
 # Entidades com página própria no Hub. As demais apontam para a própria url (Sala de Ações, GitHub, arquivo).
@@ -211,6 +238,9 @@ def construir(f: Fontes, m: Modelo, destino: Path, hoje: date | None = None) -> 
                                                      "certificados": por_data(m.de("certificados"))}),
                ("atividades/index.html", "atividades.html", {"todas": por_data(m.de("atividades")),
                                                              "calendario": calendario(m.de("atividades"))}),
+               ("competencias/index.html", "competencias.html", {"matriz": matriz(m), "evid": EVIDENCIAS,
+                                                                 "rotulos": ROTULOS}),
+               ("buscar/index.html", "buscar.html", {}),
                ("biblioteca/index.html", "biblioteca.html", {"documentos": por_data(m.de("documentos")),
                                                              "referencias": sorted(m.de("referencias"), key=lambda r: r.titulo)})]
     for ent, modelo in (("semestres", "semestre.html"), ("disciplinas", "disciplina.html"),
@@ -227,5 +257,5 @@ def construir(f: Fontes, m: Modelo, destino: Path, hoje: date | None = None) -> 
         alvo.write_text(env.get_template(modelo).render(**ctx, **extra, caso=CASO), encoding="utf-8")
     (destino / ".nojekyll").write_text("", encoding="utf-8")
     (destino / "dados").mkdir()
-    (destino / "dados" / "hub.json").write_text(json.dumps(m.exportar(), ensure_ascii=False, indent=1), encoding="utf-8")
+    (destino / "dados" / "hub.json").write_text(json.dumps(exportar(m), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return len(paginas)

@@ -3,10 +3,18 @@
 {% block nome %}Projetos{% endblock %}
 {% block sub %}<p class="sub">{{ todos|length }} projetos, do mais recente ao mais antigo.{% set andam = todos|selectattr('status', 'ne', 'concluído')|list %}{% if andam %} {{ andam|length }} ainda em andamento.{% endif %}</p>{% endblock %}
 {% block conteudo %}
+<div class="filtro" data-filtro="projetos-lista" hidden>
+  <span class="meta">Categoria:</span>
+  <button type="button" data-valor="" aria-pressed="true">Todas</button>
+  {% for c in todos|map(attribute='categorias')|sum(start=[])|unique|sort %}<button type="button" data-valor="{{ c }}" aria-pressed="false">{{ c }}</button>{% endfor %}
+</div>
+<div id="projetos-lista">
 {% for ano, grupo in todos|groupby('data.year')|reverse %}
 <section class="bloco">
   <h2>{{ ano }}</h2>
   <div>{{ lista(grupo|sort(attribute='data', reverse=true)) }}</div>
 </section>
 {% endfor %}
+</div>
+<script src="/estatico/hub.js" defer></script>
 {% endblock %}

@@ -2,7 +2,7 @@
 {% macro lista(regs, mostrar_data=true) %}
 <ol class="projetos">
   {% for a in regs %}
-  <li>
+  <li data-cats="{{ (a.categorias or [a.categoria])|join('|') }}">
     {% if mostrar_data %}<time{% if a.data %} datetime="{{ a.data }}"{% endif %}>{{ a.data|mes_ano if a.data else '' }}</time>{% endif %}
     <div>
       <h3><a href="{{ a|link }}">{{ a.titulo }}</a></h3>
