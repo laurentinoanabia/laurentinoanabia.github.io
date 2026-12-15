@@ -12,4 +12,4 @@ export const supabase: SupabaseClient | null = configurado
 
 /* Prévia local: só existe no servidor de desenvolvimento (npm run dev com VITE_PREVIA=1).
    No build de produção esta constante é falsa e o código da prévia é descartado. */
-export const previa = import.meta.env.DEV && import.meta.env.VITE_PREVIA === "1";
+export const previa: boolean = __PREVIA__;

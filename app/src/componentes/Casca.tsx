@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { LogOut, Menu, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
 import { MODULOS } from "../lib/modulos";
 import { href } from "../lib/rotas";
-import { emPrevia, useSessao } from "../lib/sessao";
+import { useSessao } from "../lib/sessao";
 import type { Tema } from "../lib/tema";
 import { Marca } from "./ui";
 
@@ -19,7 +19,7 @@ export function Casca({ rota, children }: { rota: string; children: ReactNode })
   const [gaveta, setGaveta] = useState(false);
   useEffect(() => setGaveta(false), [rota]);
 
-  const nome = perfil?.display_name || sessao?.user.email || (emPrevia ? "Prévia local" : "");
+  const nome = perfil?.display_name || sessao?.user.email || (__PREVIA__ ? "Prévia local" : "");
   const IconeTema = ICONE_TEMA[tema];
   const estreita = recolhida && !gaveta;
 
@@ -56,7 +56,7 @@ export function Casca({ rota, children }: { rota: string; children: ReactNode })
                 className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-[15px] text-suave hover:bg-cartao hover:text-texto ${estreita ? "justify-center" : ""}`}>
           <IconeTema size={19} />{!estreita && <span>{NOME_TEMA[tema]}</span>}
         </button>
-        {(sessao || emPrevia) && (
+        {(sessao || __PREVIA__) && (
           <div className={`mt-1 flex items-center gap-2 rounded-lg px-2 py-2 ${estreita ? "flex-col" : ""}`}>
             <a href={href("/configuracoes")} title="Perfil" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg">
               <span className="grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-azul to-violeta text-sm font-semibold text-white">
@@ -92,7 +92,7 @@ export function Casca({ rota, children }: { rota: string; children: ReactNode })
           <button onClick={() => setGaveta(true)} aria-label="Abrir menu" className="grid size-11 place-items-center rounded-lg hover:bg-cartao"><Menu size={22} /></button>
           <Marca />
         </header>
-        {emPrevia && (
+        {__PREVIA__ && (
           <p className="border-b border-borda bg-violeta/10 px-5 py-2 text-sm text-violeta">
             Prévia local, sem banco: nada aqui é salvo. Este modo não existe na versão publicada.
           </p>

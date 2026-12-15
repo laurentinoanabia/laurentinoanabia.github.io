@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { previa, supabase } from "./supabase";
+import { supabase } from "./supabase";
 import { aplicarTema, seguirSistema, temaSalvo, type Tema } from "./tema";
 
 export type Perfil = { display_name: string | null; course: string | null; institution: string | null };
@@ -103,4 +103,3 @@ export function useSessao(): Estado {
   return c;
 }
 
-export const emPrevia = previa;
