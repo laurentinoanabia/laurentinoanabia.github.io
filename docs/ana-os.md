@@ -23,9 +23,9 @@ supabase/testes/        testes de segurança: sobem um Postgres temporário e te
 4. Authentication › Users › Add user: crie a sua conta (e-mail e senha forte, "Auto confirm").
 5. Authentication › URL Configuration: Site URL `https://laurentinoanabia.github.io` e, em Redirect URLs,
    `https://laurentinoanabia.github.io/**`.
-6. No GitHub: Settings › Secrets and variables › Actions › Variables, crie `SUPABASE_URL` (Project URL) e
-   `SUPABASE_PUBLISHABLE_KEY` (chave publicável). Nunca a service_role/secret key nem a senha do banco.
-7. Rode o workflow "Site (ANA OS + portfólio)". Sem essas variáveis, a raiz só redireciona para o portfólio.
+6. A Project URL e a chave publicável do projeto atual já estão no workflow (são públicas por natureza).
+   Para trocar de projeto, crie as variáveis `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` em Settings ›
+   Secrets and variables › Actions › Variables. Nunca a service_role/secret key nem a senha do banco.
 
 ## Desenvolver
 

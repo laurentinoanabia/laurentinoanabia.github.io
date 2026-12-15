@@ -110,14 +110,15 @@ begin
   end loop;
 end $$;
 
--- 7. Toda tabela do schema public tem RLS ligada e forçada.
+-- 7. Toda tabela do schema public tem RLS ligada.
+-- (Sem FORCE: o dono das tabelas, usado só pelo gatilho que cria o perfil, fica de fora, como no padrão do Supabase.)
 reset role;
 do $$
 declare faltando text;
 begin
   select string_agg(relname, ', ') into faltando from pg_class c join pg_namespace n on n.oid = c.relnamespace
-   where n.nspname = 'public' and c.relkind = 'r' and not (c.relrowsecurity and c.relforcerowsecurity);
-  if faltando is not null then raise exception 'FALHA: tabelas sem RLS forçada: %', faltando; end if;
+   where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity;
+  if faltando is not null then raise exception 'FALHA: tabelas sem RLS: %', faltando; end if;
 end $$;
 
 \o

@@ -2,7 +2,7 @@
 --
 -- Regras de segurança, valem para TODAS as tabelas deste arquivo:
 --   * cada linha pertence a um usuário (coluna user_id, preenchida com auth.uid());
---   * Row Level Security ligada e forçada; políticas só para o papel `authenticated`
+--   * Row Level Security ligada; políticas só para o papel `authenticated`
 --     e só quando user_id = auth.uid();
 --   * o papel `anon` não tem permissão nenhuma (nem de ler);
 --   * relações entre tabelas usam chave composta (id, user_id): não dá para pendurar
@@ -452,7 +452,6 @@ declare
 begin
   foreach t in array tabelas loop
     execute format('alter table public.%I enable row level security', t);
-    execute format('alter table public.%I force row level security', t);
     execute format('revoke all on public.%I from anon, public', t);
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
     execute format('create policy dono_le on public.%I for select to authenticated using (user_id = (select auth.uid()))', t);
