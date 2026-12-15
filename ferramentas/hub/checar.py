@@ -53,7 +53,11 @@ def checar(destino: Path) -> list[str]:
                 continue
             if link.startswith(SALA_URL):
                 caminho = unquote(link[len(SALA_URL):].split("#")[0]) or "(raiz)"
-                if sala is not None and caminho not in sala:
+                # arquivos/ copia materiais/ e boletins/ da Sala: vale a lista publicada ou o arquivo de origem
+                # (a lista só é regravada quando alguém roda o --checar de lá).
+                origem = caminho[len("arquivos/"):] if caminho.startswith("arquivos/") else None
+                existe = origem and origem.startswith(("materiais/", "boletins/")) and (pasta_sala() / origem).is_file()
+                if sala is not None and caminho not in sala and not existe:
                     problemas.append(f"{html.relative_to(destino)}: endereço da Sala de Ações inexistente: {link}")
                 continue
             if urlparse(link).scheme:
