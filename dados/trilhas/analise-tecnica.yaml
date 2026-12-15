@@ -6,10 +6,14 @@ objetivo: Dominar os fundamentos de análise técnica e testá-los com regras fi
 conteudo:
 - Teoria de Dow
 - Suportes, resistências e tendências
+- Volume e OBV
 - Médias móveis
 - MACD
-- OBV, IFR e Bandas de Bollinger
+- IFR e Bandas de Bollinger
+- Padrões gráficos com projeção
+url: https://github.com/laurentinoanabia/AnaliseGrafica
 projetos:
+- projetos/analise-tecnica-por-tema
 - projetos/resumos-analise-tecnica
 - projetos/obv-ifr-bollinger-alos3-tims3
 competencias:

@@ -1,0 +1,19 @@
+# Fonte: repositório público laurentinoanabia/AnaliseGrafica (indice.md e progresso.md, 15/12/2026).
+# O conteúdo fica lá; aqui só o registro e o link.
+titulo: "Análise técnica organizada por tema: sete temas e as atividades Trade001 a Trade006"
+data: 2026-12-15
+status: em andamento
+nota_status: em andamento (atividade 6 em branco; pontos a conferir no TradingView)
+categorias: [Análise técnica]
+resumo: >-
+  Revisão do material do curso de análise técnica em sete temas (suporte e resistência, Teoria de Dow,
+  volume e OBV, médias móveis e MACD, IFR, Bandas de Bollinger e padrões gráficos com projeção) e das seis
+  atividades em ALOS3, com resultados corrigidos nas cotações, perguntas de treino e gabarito. Cada trecho
+  indica de onde veio (caderno, slide, ficha ou acréscimo da revisão) e o que ainda precisa ser conferido.
+ferramentas: [TradingView, Yahoo Finance, Markdown]
+url: https://github.com/laurentinoanabia/AnaliseGrafica/blob/main/indice.md
+links:
+  - rotulo: Repositório completo (resumos, painéis, dados e progresso)
+    url: https://github.com/laurentinoanabia/AnaliseGrafica
+experiencia: experiencias/sala-de-acoes
+competencias: [competencias/analise-tecnica]

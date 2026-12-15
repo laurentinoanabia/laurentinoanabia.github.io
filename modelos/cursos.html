@@ -1,0 +1,26 @@
+{% extends "pagina.html" %}
+{% block nome %}Cursos e certificações{% endblock %}
+{% block conteudo %}
+<section class="bloco">
+  <h2>Cursos</h2>
+  <div>
+    {% if cursos %}
+    {% for c in cursos %}
+    <article class="item">
+      <h3>{% if c.url %}<a href="{{ c.url }}">{{ c.nome }}</a>{% else %}{{ c.nome }}{% endif %}</h3>
+      <p class="meta">{{ c.instituicao }}{% if c.carga_horaria %}, {{ c.carga_horaria }} horas{% endif %}. {{ c.status|capitalize }}{% if c.conclusao %} em {{ c.conclusao|data }}{% elif c.data %}, {{ c.data|data }}{% endif %}.</p>
+      {% if c.descricao or c.resumo %}<div class="texto">{{ (c.descricao or c.resumo|frase)|md }}</div>{% endif %}
+    </article>
+    {% endfor %}
+    {% else %}<p class="nota">Nenhum curso registrado.</p>{% endif %}
+  </div>
+</section>
+<section class="bloco">
+  <h2>Certificados</h2>
+  <div>
+    {% if certificados %}
+    <ul class="simples">{% for c in certificados %}<li>{% if c.validacao %}<a href="{{ c.validacao }}">{{ c.titulo }}</a>{% else %}{{ c.titulo }}{% endif %}, {{ c.emissor }}, {{ c.emissao|data }}</li>{% endfor %}</ul>
+    {% else %}<p class="nota">Nenhum certificado registrado ainda.</p>{% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "pagina.html" %}
+{% block nome %}Estudos para a carreira{% endblock %}
+{% block sub %}<p class="sub">Trilhas de estudo fora da grade do curso. O progresso só aparece quando há horas planejadas e horas estudadas registradas.</p>{% endblock %}
+{% block conteudo %}
+{% for t in trilhas %}{% set g = t|progresso %}
+<section class="bloco">
+  <h2><a href="{{ t|link }}">{{ t.nome }}</a></h2>
+  <div>
+    <p class="meta">{{ t.categoria }}, {{ t.status }}.{% if g.plan %} {{ g.plan }} horas planejadas{% if g.feito is not none %}, {{ g.feito }} estudadas{% else %}, horas estudadas ainda não registradas{% endif %}.{% endif %}</p>
+    {% if g.pct is not none %}<p class="barra" role="img" aria-label="{{ g.pct }}% concluído"><span style="width: {{ g.pct }}%"></span></p>{% endif %}
+    <div class="texto">{{ t.objetivo|md }}</div>
+  </div>
+</section>
+{% endfor %}
+{% endblock %}
