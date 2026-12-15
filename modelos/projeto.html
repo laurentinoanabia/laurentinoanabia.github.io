@@ -1,7 +1,7 @@
 {% extends "pagina.html" %}
 {% from "_macros.html" import lista %}
 {% block nome %}{{ r.titulo }}{% endblock %}
-{% block voltar %}<p class="voltar"><a href="/projetos/">Projetos</a></p>{% endblock %}
+{% block voltar %}<p class="voltar"><a href="{{ raiz }}projetos/">Projetos</a></p>{% endblock %}
 {% block sub %}
 <dl class="ficha">
   <div><dt>Data</dt><dd>{{ r.data|data }}</dd></div>

@@ -71,7 +71,7 @@
       <h2>Formação</h2>
       <div>
         <article class="item">
-          <h3><a href="/formacao/">Ciências Econômicas (bacharelado)</a></h3>
+          <h3><a href="{{ raiz }}formacao/">Ciências Econômicas (bacharelado)</a></h3>
           <p class="meta">Universidade Federal da Paraíba, desde {{ formacao[0].semestre.nome }}.</p>
           {% for f in formacao %}{% if f.disciplinas %}
           <p>Disciplinas de {{ f.semestre.nome }}{% if f.semestre.status != 'concluído' %} ({{ f.semestre.status }}){% endif %}: {{ f.disciplinas|map(attribute='titulo')|join(', ') }}.</p>
@@ -116,7 +116,7 @@
           </li>
           {% endfor %}
         </ol>
-        <p class="mais"><a href="/projetos/">Todos os {{ n_projetos }} projetos</a> · <a href="{{ sala_url }}atividades/">Trabalhos na Sala de Ações</a></p>
+        <p class="mais"><a href="{{ raiz }}projetos/">Todos os {{ n_projetos }} projetos</a> · <a href="{{ sala_url }}atividades/">Trabalhos na Sala de Ações</a></p>
       </div>
     </section>
 

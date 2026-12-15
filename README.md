@@ -1,7 +1,9 @@
-# Academic & Career Hub
+# laurentinoanabia.github.io
 
-Parte pública do hub acadêmico e profissional de Ana Beatriz Laurentino (Ciências Econômicas, UFPB),
-publicada em https://laurentinoanabia.github.io/.
+- **Raiz:** ANA OS, app pessoal privado (login, dados no Supabase). Configuração e manutenção em
+  [docs/ana-os.md](docs/ana-os.md).
+- **/portfolio/:** parte pública do hub acadêmico e profissional de Ana Beatriz Laurentino (Ciências
+  Econômicas, UFPB), descrita abaixo. Os endereços antigos, de quando ela ficava na raiz, redirecionam.
 
 - **O que é público:** formação, experiências, projetos selecionados, estudos, competências com as
   evidências e contato profissional.

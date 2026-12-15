@@ -1,9 +1,11 @@
-# Academic & Career Hub: gera a parte pública e publica no GitHub Pages.
+# Publica laurentinoanabia.github.io: o ANA OS (app privado, React) na raiz e o portfólio público em /portfolio/.
+# O app só recebe a URL do Supabase e a chave publicável (variáveis do repositório SUPABASE_URL e
+# SUPABASE_PUBLISHABLE_KEY). Enquanto elas não existem, a raiz redireciona para o portfólio.
 #  - Em todo pull request: gera e checa (não publica).
 #  - Em todo push no main, todo dia às 07:10 (Brasília) e quando rodado à mão: gera, checa e publica.
 #    A publicação diária pega o que mudou na Sala de Ações (o Hub lê as atividades de lá).
 # Para ligar: Settings > Pages > Source: "GitHub Actions".
-name: Hub (site público)
+name: Site (ANA OS + portfólio)
 
 on:
   push:
@@ -48,6 +50,33 @@ jobs:
         env:
           SALA_DIR: _fontes/Sala_de_acoes
         run: python ferramentas/gerar.py --checar
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: App - instalar, testar e compilar
+        working-directory: app
+        env:
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          npm ci
+          npm test
+          npm run build
+          if grep -rq "Prévia local" dist; then echo "O modo de prévia vazou para o build"; exit 1; fi
+      - name: Banco - testes de segurança (RLS) num Postgres temporário
+        run: bash supabase/testes/rodar.sh
+      - name: Juntar app e portfólio
+        env:
+          TEM_SUPABASE: ${{ vars.SUPABASE_URL != '' && vars.SUPABASE_PUBLISHABLE_KEY != '' }}
+        run: |
+          if [ "$TEM_SUPABASE" = "true" ]; then
+            cp -r app/dist/. _site/
+          else
+            echo "Sem variáveis do Supabase: a raiz redireciona para /portfolio/."
+            printf '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=/portfolio/"><title>Portfólio</title><a href="/portfolio/">Portfólio</a>\n' > _site/index.html
+          fi
       - name: Enviar para o Pages
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5

@@ -85,17 +85,21 @@ def regua(f: Fontes, hoje: date) -> dict:
 
 # Navegação do site. Enquanto uma seção não tem página própria, o link leva ao trecho da página inicial
 # que já mostra esse conteúdo; nenhuma entrada aponta para página vazia.
+# O portfólio público mora em /portfolio/; a raiz do domínio é o app privado (ANA OS).
+PREFIXO = "/portfolio/"
+PASTA = PREFIXO.strip("/")
+
 SECOES = [
-    ("Formação", "/formacao/"),
-    ("Experiências", "/experiencias/"),
-    ("Projetos", "/projetos/"),
-    ("Atividades", "/atividades/"),
-    ("Estudos", "/desenvolvimento/"),
-    ("Cursos", "/cursos/"),
-    ("Biblioteca", "/biblioteca/"),
-    ("Competências", "/competencias/"),
-    ("Contato", "/#contato"),
-    ("Buscar", "/buscar/"),
+    ("Formação", PREFIXO + "formacao/"),
+    ("Experiências", PREFIXO + "experiencias/"),
+    ("Projetos", PREFIXO + "projetos/"),
+    ("Atividades", PREFIXO + "atividades/"),
+    ("Estudos", PREFIXO + "desenvolvimento/"),
+    ("Cursos", PREFIXO + "cursos/"),
+    ("Biblioteca", PREFIXO + "biblioteca/"),
+    ("Competências", PREFIXO + "competencias/"),
+    ("Contato", PREFIXO + "#contato"),
+    ("Buscar", PREFIXO + "buscar/"),
 ]
 
 ROTULOS = {"projetos": "Projeto", "cursos": "Curso", "atividades": "Atividade", "disciplinas": "Disciplina",
@@ -172,7 +176,7 @@ NOMES_MES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho"
 
 def link(r) -> str:
     rota = ROTAS.get(r.entidade)
-    return "/" + rota.format(slug=r.slug) if rota else (r.get("url") or "")
+    return PREFIXO + rota.format(slug=r.slug) if rota else (r.get("url") or "")
 
 
 def md(t) -> Markup:
@@ -217,13 +221,25 @@ def ambiente() -> Environment:
     env.filters["link"] = link
     env.filters["md"] = md
     env.filters["progresso"] = progresso
+    env.globals["raiz"] = PREFIXO
     return env
+
+
+def redirecionar(arquivo: Path, para: str) -> None:
+    arquivo.parent.mkdir(parents=True, exist_ok=True)
+    arquivo.write_text(
+        '<!DOCTYPE html>\n<html lang="pt-BR"><head><meta charset="utf-8">'
+        f'<meta http-equiv="refresh" content="0; url={para}"><link rel="canonical" href="{para}">'
+        f'<meta name="robots" content="noindex"><title>Endereço novo</title></head>'
+        f'<body><p>Esta página mudou para <a href="{para}">{para}</a>.</p></body></html>\n',
+        encoding="utf-8")
 
 
 def construir(f: Fontes, m: Modelo, destino: Path, hoje: date | None = None) -> int:
     hoje = hoje or date.today()
     if destino.exists():
         shutil.rmtree(destino)
+    raiz_site, destino = destino, destino / PASTA
     destino.mkdir(parents=True)
     shutil.copytree(RAIZ / "estatico", destino / "estatico")
     env = ambiente()
@@ -255,7 +271,14 @@ def construir(f: Fontes, m: Modelo, destino: Path, hoje: date | None = None) -> 
         alvo = destino / saida
         alvo.parent.mkdir(parents=True, exist_ok=True)
         alvo.write_text(env.get_template(modelo).render(**ctx, **extra, caso=CASO), encoding="utf-8")
-    (destino / ".nojekyll").write_text("", encoding="utf-8")
+    # 404 do domínio inteiro (o GitHub Pages usa o da raiz) e redirecionamentos dos endereços antigos,
+    # de quando o portfólio ficava na raiz, para não quebrar links já divulgados.
+    shutil.move(destino / "404.html", raiz_site / "404.html")
+    for saida, _, _ in paginas:
+        if saida in ("index.html", "404.html"):
+            continue
+        redirecionar(raiz_site / saida, PREFIXO + saida.removesuffix("index.html"))
+    (raiz_site / ".nojekyll").write_text("", encoding="utf-8")
     (destino / "dados").mkdir()
     (destino / "dados" / "hub.json").write_text(json.dumps(exportar(m), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return len(paginas)
