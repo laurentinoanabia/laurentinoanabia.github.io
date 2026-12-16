@@ -12,12 +12,14 @@ export function combina(consulta: string, ...campos: (string | null | undefined)
   return termos.every((t) => texto.includes(t));
 }
 
-export type Tipo = "Tarefa" | "Evento" | "Hábito" | "Disciplina" | "Avaliação" | "Material";
+export type Tipo = "Tarefa" | "Evento" | "Hábito" | "Disciplina" | "Avaliação" | "Material" | "Sala de Ações";
 export type Resultado = { tipo: Tipo; id: string; titulo: string; detalhe: string; rota: string };
 
 export type Base = {
   tarefas: Tarefa[]; eventos: Evento[]; habitos: Habito[]; disciplinas: Disciplina[]; avaliacoes: Avaliacao[]; notas: Nota[];
   diaDe: (instante: string) => string;
+  /** Empresas e atividades públicas da Sala de Ações (opcional: só quando o arquivo já carregou). */
+  sala?: { empresas: { ticker: string; empresa: string; subsetor: string }[]; atividades: { id: string; titulo: string; resumo: string; url: string; area: string }[] };
 };
 
 export function buscar(q: string, b: Base, limitePorTipo = 6): Resultado[] {
@@ -49,6 +51,12 @@ export function buscar(q: string, b: Base, limitePorTipo = 6): Resultado[] {
     b.notas.filter((n) => n.subject_id && combina(q, n.title, n.body, n.url)).map((n) => ({
       tipo: "Material" as const, id: n.id, titulo: n.title, rota: `/faculdade/d/${n.subject_id}`,
       detalhe: nomeDisc.get(n.subject_id!) ?? "",
+    })),
+    (b.sala?.empresas ?? []).filter((e) => combina(q, e.ticker, e.empresa, e.subsetor)).map((e) => ({
+      tipo: "Sala de Ações" as const, id: e.ticker, titulo: `${e.ticker} · ${e.empresa}`, rota: `/sala/e/${e.ticker}`, detalhe: e.subsetor,
+    })),
+    (b.sala?.atividades ?? []).filter((a) => combina(q, a.titulo, a.resumo)).map((a) => ({
+      tipo: "Sala de Ações" as const, id: a.id, titulo: a.titulo, rota: "/sala/atividades", detalhe: a.area,
     })),
   ];
   return grupos.flatMap((g) => g.slice(0, limitePorTipo));

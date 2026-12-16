@@ -43,3 +43,6 @@ export const STATUS_DISCIPLINA: Record<StatusDisciplina, string> = {
 export const TIPO_AVALIACAO: Record<TipoAvaliacao, string> = {
   prova: "Prova", trabalho: "Trabalho", seminario: "Seminário", lista: "Lista", outro: "Outro",
 };
+
+export type Companhia = { id: string; ticker: string; name: string; sector: string | null; subsector: string | null; notes: string | null; created_at: string };
+export type AnotacaoEmpresa = { id: string; company_id: string | null; investment_id: string | null; date: string; title: string; body: string | null; created_at: string };

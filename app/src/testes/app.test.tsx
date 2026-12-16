@@ -37,8 +37,9 @@ describe("tema", () => {
 });
 
 describe("módulos e banco", () => {
-  it("segue a ordem do briefing", () => {
-    expect(MODULOS.map((m) => m.nome)).toEqual(["Visão geral", "Planejamento", "Faculdade e estudos", "Projetos",
+  it("segue a ordem do briefing (mais a Sala de Ações)", () => {
+    // Ordem do briefing, com a aba Sala de Ações (pedida em 16/12/2026) depois de Faculdade.
+    expect(MODULOS.map((m) => m.nome)).toEqual(["Visão geral", "Planejamento", "Faculdade e estudos", "Sala de Ações", "Projetos",
       "Investimentos", "Central de conhecimento", "Vida financeira", "Explorar", "Metas", "Configurações"]);
   });
   it("a exportação cobre exatamente as tabelas protegidas da migração", () => {
