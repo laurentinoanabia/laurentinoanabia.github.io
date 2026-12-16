@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+import { executar, lerBackup, planejar, resumo, type BackupMeuAno, type Existentes } from "../lib/meuano";
+
+const vazio: Existentes = { disciplinas: [], avaliacoes: [], eventos: [], habitos: [], registros: [], notas: [], empresas: [], notasEmpresa: [] };
+
+const backup: BackupMeuAno = {
+  versao: 1,
+  agenda: [
+    { id: "a1", titulo: "Prova de Exemplo", tipo: "prova", data: "2026-12-07", hora: "", local: "", notas: "", feito: true },
+    { id: "a2", titulo: "Reunião", tipo: "compromisso", data: "2026-12-18", hora: "14:00", local: "Sala 1", notas: "levar slides", feito: false },
+    { id: "a3", titulo: "Sem data", data: "" },
+  ],
+  faculdade: {
+    periodoAtual: "p2", instituicao: "UFPB",
+    periodos: [{ id: "p1", nome: "2026.1" }, { id: "p2", nome: "2026.2" }],
+    disciplinas: [
+      { id: "d1", periodoId: "p1", codigo: "X1", nome: "Disciplina Antiga", avaliacoes: [] },
+      { id: "d2", periodoId: "p2", codigo: "X2", nome: "Disciplina Atual", professor: "Pessoa", cargaHoraria: 60, sala: "B12", faltas: 4,
+        horarios: [{ dia: 3, ini: "08:00", fim: "10:00" }], materiais: "https://exemplo.org/pasta",
+        avaliacoes: [{ id: "v1", nome: "U1", tipo: "prova", data: "2026-12-07", peso: 1, nota: "7,5" }, { id: "v2", nome: "U2", tipo: "estranho", data: "", nota: null }] },
+      { id: "d3", periodoId: "p2", nome: "Trancada", trancada: true },
+    ],
+  },
+  habitos: [{ id: "h1", nome: "Ler 20 minutos", metaSemanal: 5, registros: { "2026-12-14": true, "2026-12-15": true, "2026-12-16": false, "lixo": true } },
+            { id: "h2", nome: "Água", metaSemanal: 7, registros: {} }],
+  acoes: { empresas: [{ ticker: "SBSP3", empresa: "Sabesp", subsetor: "Saneamento" }],
+           noticias: [{ id: "n1", ticker: "SBSP3", data: "2026-12-10", texto: "JCP anunciado", link: "https://ri.exemplo" }, { id: "n2", ticker: "", data: "2026-12-11", texto: "Notícia do setor" }] },
+  metas: [{}, {}], diario: [{}], financas: { lancamentos: [{}, {}, {}], caixinhas: [], limites: {} },
+};
+
+describe("importar Meu Ano", () => {
+  it("reconhece o backup e recusa o que não é", () => {
+    expect(lerBackup(JSON.stringify(backup)).tipo).toBe("meuano");
+    expect(lerBackup(JSON.stringify({ versao: 1, sessoes: [], ficha: {} })).tipo).toBe("treino");
+    expect(() => lerBackup("não é json")).toThrow(/JSON/);
+    expect(() => lerBackup("[1,2]")).toThrow();
+  });
+
+  it("monta o plano sem inventar nada", () => {
+    const p = planejar(backup, vazio);
+    expect(resumo(p)).toEqual({ disciplinas: 3, disciplinasCompletadas: 0, avaliacoes: 2, materiais: 2, eventos: 2, habitos: 2, registrosHabito: 2, notasSala: 2 });
+    const [antiga, atual, trancada] = p.disciplinas.map((d) => d.criar!);
+    expect(antiga).toMatchObject({ semester: "2026.1", status: "concluida", final_grade: null, professor: null });
+    expect(atual).toMatchObject({ semester: "2026.2", status: "em_andamento", schedule: "Qua 08:00–10:00", workload_hours: 60, institution: "UFPB" });
+    expect(trancada).toMatchObject({ status: "trancada", code: null });
+    expect(p.avaliacoes.map((a) => a.campos)).toEqual([
+      { title: "U1", kind: "prova", date: "2026-12-07", weight: 1, grade: 7.5, max_grade: 10 },
+      { title: "U2", kind: "outro", date: null, weight: null, grade: null, max_grade: null },
+    ]);
+    expect(p.materiais.map((m) => m.campos)).toEqual([
+      { title: "Materiais (do Meu Ano)", url: "https://exemplo.org/pasta", kind: "link" },
+      { title: "Anotações (do Meu Ano)", body: "Sala: B12\nFaltas registradas: 4 h", kind: "nota" },
+    ]);
+    const [prova, reuniao] = p.eventos;
+    expect(prova).toMatchObject({ title: "Prova de Exemplo", all_day: true, legacy_id: "meuano:agenda:a1" });
+    expect(String(prova.notes)).toContain("feito");
+    expect(reuniao).toMatchObject({ all_day: false, location: "Sala 1", starts_at: new Date("2026-12-18T14:00").toISOString() });
+    expect(p.habitos[0]).toMatchObject({ criar: { name: "Ler 20 minutos", frequency: "semanal", target_per_period: 5 }, datas: ["2026-12-14", "2026-12-15"] });
+    expect(p.habitos[1].criar).toMatchObject({ frequency: "diaria", target_per_period: 1 });
+    expect(p.empresas).toEqual([{ ticker: "SBSP3", existenteId: null, criar: { ticker: "SBSP3", name: "Sabesp", sector: "Setor Básico", subsector: "Saneamento" } }]);
+    expect(p.notasEmpresa.map((n) => n.ticker)).toEqual(["SBSP3", null]);
+    expect(p.soArquivo).toEqual([{ secao: "Metas", itens: 2 }, { secao: "Finanças (lançamentos)", itens: 3 }, { secao: "Diário", itens: 1 }]);
+  });
+
+  it("usa a disciplina que já existe (do portfólio) e só completa campos vazios", () => {
+    const ex: Existentes = { ...vazio, disciplinas: [{ id: "s1", name: "disciplina atual", code: null, semester: "2026.2", legacy_id: "disciplinas/x", professor: null, schedule: null, workload_hours: 60 }] };
+    const d = planejar(backup, ex).disciplinas[1];
+    expect(d).toMatchObject({ existenteId: "s1", criar: null, completar: { professor: "Pessoa", schedule: "Qua 08:00–10:00", code: "X2" } });
+  });
+
+  it("executa ligando os registros e, rodando de novo, não repete nada", async () => {
+    const banco: Record<string, Record<string, unknown>[]> = {};
+    const g = {
+      criar: async <T extends { id: string }>(t: string, c: Record<string, unknown>) => {
+        const l = { id: `${t}-${(banco[t] ??= []).length + 1}`, ...c }; banco[t].push(l); return l as unknown as T;
+      },
+      atualizar: async (t: string, id: string, c: Record<string, unknown>) => { Object.assign(banco[t].find((x) => x.id === id)!, c); },
+    };
+    await executar(planejar(backup, vazio), g);
+    expect(banco.academic_assessments.every((a) => a.subject_id === "academic_subjects-2")).toBe(true);
+    expect(banco.habit_logs.map((r) => r.habit_id)).toEqual(["habits-1", "habits-1"]);
+    expect(banco.investment_notes.map((n) => n.company_id)).toEqual(["companies-1", null]);
+
+    const ex: Existentes = {
+      disciplinas: banco.academic_subjects as never, avaliacoes: banco.academic_assessments as never, eventos: banco.events as never,
+      habitos: banco.habits as never, registros: banco.habit_logs as never, notas: banco.knowledge_notes as never,
+      empresas: banco.companies as never, notasEmpresa: banco.investment_notes as never,
+    };
+    const r = resumo(planejar(backup, ex));
+    expect(Object.values(r).every((v) => v === 0)).toBe(true);
+  });
+});

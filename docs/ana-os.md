@@ -15,6 +15,16 @@ supabase/migrations/    SQL do banco (tabelas, RLS, Storage), na ordem em que é
 supabase/testes/        testes de segurança: sobem um Postgres temporário e tentam invadir os dados
 ```
 
+### Importar do Meu Ano 2027
+
+Configurações › Importar do Meu Ano: lê o backup do app antigo (JSON do localStorage, exportado lá em
+Configurações) no próprio aparelho e grava no Supabase (`src/lib/meuano.ts`). Entram agenda → `events`
+(`legacy_id meuano:agenda:<id>`), faculdade → `academic_subjects`/`academic_assessments`/`knowledge_notes`
+(disciplina já existente, por código ou nome no mesmo semestre, só tem campos vazios completados), hábitos →
+`habits`/`habit_logs` e notícias da Sala → `investment_notes`. O backup inteiro, como veio, vai para o bucket
+privado `anexos/<user_id>/importacoes/` (com linha em `attachments`): metas, finanças, diário, listas e o Meu
+Treino ficam lá até ganharem módulo. Rodar de novo não duplica nada.
+
 ### Aba Sala de Ações
 
 Mostra a carteira do Setor Básico, os boletins, o painel e as atividades a partir de `/dados/sala.json`,
