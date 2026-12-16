@@ -2,7 +2,7 @@
 {% block nome %}Buscar{% endblock %}
 {% block sub %}<p class="sub">Projetos, atividades, cursos, estudos, disciplinas e documentos, por nome, assunto, ano ou competência.</p>{% endblock %}
 {% block conteudo %}
-<noscript><p class="nota">A busca precisa de JavaScript. Sem ele, use as listas de <a href="/projetos/">projetos</a>, <a href="/atividades/">atividades</a> e a <a href="/biblioteca/">biblioteca</a>.</p></noscript>
+<noscript><p class="nota">A busca precisa de JavaScript. Sem ele, use as listas de <a href="{{ raiz }}projetos/">projetos</a>, <a href="{{ raiz }}atividades/">atividades</a> e a <a href="{{ raiz }}biblioteca/">biblioteca</a>.</p></noscript>
 <form class="busca" id="busca" hidden role="search" onsubmit="return false">
   <label class="campo-texto"><span>Termo</span><input type="search" name="q" autocomplete="off" placeholder="ex.: Klabin, MACD, 2026, pesquisa"></label>
   <label><span>Tipo</span><select name="tipo"><option value="">Todos</option></select></label>
@@ -12,5 +12,5 @@
 </form>
 <p class="meta" id="busca-total" aria-live="polite"></p>
 <ol class="projetos" id="busca-resultados"></ol>
-<script src="/estatico/hub.js" defer></script>
+<script src="{{ raiz }}estatico/hub.js" defer></script>
 {% endblock %}

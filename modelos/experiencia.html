@@ -1,7 +1,7 @@
 {% extends "pagina.html" %}
 {% from "_macros.html" import lista %}
 {% block nome %}{{ r.nome }}{% endblock %}
-{% block voltar %}<p class="voltar"><a href="/experiencias/">Experiências</a></p>{% endblock %}
+{% block voltar %}<p class="voltar"><a href="{{ raiz }}experiencias/">Experiências</a></p>{% endblock %}
 {% block sub %}<p class="sub">{{ r.papel }}, {{ r.organizacao }}. {{ r.inicio }}{% if r.status == 'em andamento' %} até hoje{% elif r.fim %} a {{ r.fim }}{% endif %}.</p>{% endblock %}
 {% block conteudo %}
 <section class="bloco"><h2>Sobre</h2><div class="texto">{{ r.descricao|md }}

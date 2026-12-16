@@ -1,6 +1,6 @@
 /* Academic & Career Hub: busca e filtros no navegador.
    Os controles nascem com "hidden" e só aparecem quando este script roda: sem JavaScript, nada fica
-   na tela fingindo funcionar. A busca lê /dados/hub.json, gerado junto com o site. */
+   na tela fingindo funcionar. A busca lê dados/hub.json (dentro do portfólio), gerado junto com o site. */
 (function () {
   "use strict";
   var semAcento = function (t) {
@@ -48,7 +48,7 @@
   var total = document.getElementById("busca-total");
   var TIPOS = ["projetos", "atividades", "cursos", "trilhas", "disciplinas", "experiencias", "documentos"];
 
-  fetch("/dados/hub.json").then(function (r) { return r.json(); }).then(function (dados) {
+  fetch((document.documentElement.dataset.raiz || "/") + "dados/hub.json").then(function (r) { return r.json(); }).then(function (dados) {
     var regs = dados.registros.filter(function (r) { return TIPOS.indexOf(r.entidade) !== -1 && r.pagina; });
     regs.forEach(function (r) {
       r.ano = (r.data || r.inicio || "").slice(0, 4);
