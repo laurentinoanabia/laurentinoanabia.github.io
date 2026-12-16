@@ -24,4 +24,17 @@ export function semear() {
   semearPrevia("habits", hab);
   semearPrevia("habit_logs", [0, 1, 2, 4].map((n) => ({ id: id(), habit_id: hab[0].id, date: somarDias(h, -n), count: 1 }))
     .concat([1, 3].map((n) => ({ id: id(), habit_id: hab[1].id, date: somarDias(h, -n), count: 1 }))));
+
+  const disc = [
+    { name: "Exemplo: Macroeconomia I", semester: "2026.2", status: "em_andamento", professor: "Exemplo", schedule: "ter e qui, 8h–10h" },
+    { name: "Exemplo: Estatística II", semester: "2026.2", status: "em_andamento", professor: null, schedule: null },
+  ].map((d) => ({ id: id(), kind: "disciplina", code: null, institution: "UFPB", workload_hours: 60, final_grade: null, url: null,
+                  legacy_id: null, created_at: c, ...d }));
+  semearPrevia("academic_subjects", disc);
+  semearPrevia("academic_assessments", [
+    { title: "1ª prova", grade: 7.5, weight: 1, date: somarDias(h, -20) }, { title: "Trabalho", grade: 9, weight: 1, date: somarDias(h, -6) },
+    { title: "2ª prova", grade: null, weight: 2, date: somarDias(h, 5) },
+  ].map((a) => ({ id: id(), subject_id: disc[0].id, kind: "prova", max_grade: 10, notes: null, created_at: c, ...a })));
+  semearPrevia("study_sessions", [[0, 90], [1, 45], [0, 60]].map(([i, m], n) => ({ id: id(), subject_id: disc[i].id, project_id: null,
+    started_at: new Date(somarDias(h, -n) + "T12:00").toISOString(), minutes: m, notes: null, created_at: c })));
 }

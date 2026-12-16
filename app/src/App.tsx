@@ -7,11 +7,13 @@ import { configurado } from "./lib/supabase";
 import { Configuracoes } from "./modulos/Configuracoes";
 import { NaoEncontrado } from "./modulos/NaoEncontrado";
 import { Planejamento } from "./modulos/planejamento/Planejamento";
+import { Faculdade } from "./modulos/faculdade/Faculdade";
 import { VisaoGeral } from "./modulos/VisaoGeral";
 
 function Pagina({ rota }: { rota: string }) {
   if (rota === "/") return <VisaoGeral />;
   if (rota === "/configuracoes") return <Configuracoes />;
+  if (rota === "/faculdade" || rota.startsWith("/faculdade/")) return <Faculdade rota={rota} />;
   if (rota === "/planejamento" || rota.startsWith("/planejamento/")) return <Planejamento rota={rota} />;
   return <NaoEncontrado />;
 }

@@ -4,6 +4,7 @@ import { MODULOS } from "../lib/modulos";
 import { href } from "../lib/rotas";
 import { useSessao } from "../lib/sessao";
 import type { Tema } from "../lib/tema";
+import { Falha } from "./Falha";
 import { Marca } from "./ui";
 
 const PROXIMO: Record<Tema, Tema> = { sistema: "claro", claro: "escuro", escuro: "sistema" };
@@ -98,7 +99,7 @@ export function Casca({ rota, children }: { rota: string; children: ReactNode })
           </p>
         )}
         {erroSync && <p role="alert" className="border-b border-borda px-5 py-2 text-sm text-erro">Falha ao sincronizar com o banco: {erroSync}</p>}
-        <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-6 sm:px-8 sm:py-8">{children}</main>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-6 sm:px-8 sm:py-8"><Falha chave={rota}>{children}</Falha></main>
       </div>
     </div>
   );
