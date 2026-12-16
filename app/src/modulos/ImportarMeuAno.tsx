@@ -56,7 +56,8 @@ export function ImportarMeuAno() {
     const log: string[] = [];
     try {
       if (supabase && sessao) log.push(`Backup guardado no arquivo privado: ${await arquivar(analise.texto, sessao.user.id, analise.tipo === "treino" ? "meutreino" : "meuano")}`);
-      else log.push("Prévia local: o backup não foi guardado (não há banco).");
+      else if (__PREVIA__) log.push("Nesta prévia sem banco o backup não é guardado.");
+      else throw new Error("Sem conexão com o banco.");
       if (analise.tipo === "meuano") {
         await executar(analise.plano, { criar, atualizar }, setAndamento);
         const r = resumo(analise.plano);
