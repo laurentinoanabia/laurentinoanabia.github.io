@@ -8,7 +8,7 @@ import { Configuracoes } from "./modulos/Configuracoes";
 import { NaoEncontrado } from "./modulos/NaoEncontrado";
 import { Planejamento } from "./modulos/planejamento/Planejamento";
 import { Faculdade } from "./modulos/faculdade/Faculdade";
-import { VisaoGeral } from "./modulos/VisaoGeral";
+import { VisaoGeral } from "./modulos/visao/VisaoGeral";
 
 function Pagina({ rota }: { rota: string }) {
   if (rota === "/") return <VisaoGeral />;

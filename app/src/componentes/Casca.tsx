@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { LogOut, Menu, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { LogOut, Menu, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Sun, X } from "lucide-react";
 import { MODULOS } from "../lib/modulos";
 import { href } from "../lib/rotas";
 import { useSessao } from "../lib/sessao";
 import type { Tema } from "../lib/tema";
+import { Busca, Captura, useAtalhos } from "./Comandos";
 import { Falha } from "./Falha";
 import { Marca } from "./ui";
 
@@ -18,7 +19,11 @@ function ativo(rota: string, atual: string) {
 export function Casca({ rota, children }: { rota: string; children: ReactNode }) {
   const { sessao, perfil, tema, recolhida, mudarTema, mudarRecolhida, sair, erroSync } = useSessao();
   const [gaveta, setGaveta] = useState(false);
-  useEffect(() => setGaveta(false), [rota]);
+  const [busca, setBusca] = useState(false);
+  const [captura, setCaptura] = useState(false);
+  useEffect(() => { setGaveta(false); setBusca(false); setCaptura(false); }, [rota]);
+  useAtalhos(useCallback(() => { setCaptura(false); setBusca(true); }, []));
+  const mac = /Mac|iPad|iPhone/.test(navigator.platform || navigator.userAgent);
 
   const nome = perfil?.display_name || sessao?.user.email || (__PREVIA__ ? "Prévia local" : "");
   const IconeTema = ICONE_TEMA[tema];
@@ -34,6 +39,14 @@ export function Casca({ rota, children }: { rota: string; children: ReactNode })
           <button onClick={() => mudarRecolhida(true)} aria-label="Recolher barra lateral" title="Recolher"
                   className="hidden size-9 place-items-center rounded-lg text-suave hover:bg-cartao lg:grid"><PanelLeftClose size={18} /></button>
         )}
+      </div>
+      <div className={`mt-1 flex gap-1.5 ${estreita ? "flex-col items-center" : ""}`}>
+        <button onClick={() => { setGaveta(false); setBusca(true); }} aria-label="Buscar" title={estreita ? "Buscar" : undefined}
+                className={`flex min-h-11 items-center gap-3 rounded-lg border border-borda bg-cartao text-[15px] text-suave hover:text-texto ${estreita ? "size-11 justify-center" : "flex-1 px-3"}`}>
+          <Search size={18} />{!estreita && <><span className="flex-1 text-left">Buscar</span><kbd className="hidden text-xs lg:inline">{mac ? "⌘K" : "Ctrl K"}</kbd></>}
+        </button>
+        <button onClick={() => { setGaveta(false); setCaptura(true); }} aria-label="Captura rápida" title="Captura rápida"
+                className="grid size-11 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-azul to-violeta text-white hover:brightness-110"><Plus size={20} /></button>
       </div>
       <nav aria-label="Módulos" className="mt-2 flex flex-1 flex-col gap-0.5">
         {MODULOS.filter((m) => m.pronto).map((m) => {
@@ -92,6 +105,9 @@ export function Casca({ rota, children }: { rota: string; children: ReactNode })
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-borda bg-fundo/90 px-3 backdrop-blur lg:hidden">
           <button onClick={() => setGaveta(true)} aria-label="Abrir menu" className="grid size-11 place-items-center rounded-lg hover:bg-cartao"><Menu size={22} /></button>
           <Marca />
+          <span className="flex-1" />
+          <button onClick={() => setBusca(true)} aria-label="Buscar" className="grid size-11 place-items-center rounded-lg hover:bg-cartao"><Search size={20} /></button>
+          <button onClick={() => setCaptura(true)} aria-label="Captura rápida" className="grid size-11 place-items-center rounded-lg text-azul hover:bg-cartao"><Plus size={22} /></button>
         </header>
         {__PREVIA__ && (
           <p className="border-b border-borda bg-violeta/10 px-5 py-2 text-sm text-violeta">
@@ -99,6 +115,8 @@ export function Casca({ rota, children }: { rota: string; children: ReactNode })
           </p>
         )}
         {erroSync && <p role="alert" className="border-b border-borda px-5 py-2 text-sm text-erro">Falha ao sincronizar com o banco: {erroSync}</p>}
+        {busca && <Busca aoFechar={() => setBusca(false)} />}
+        {captura && <Captura aoFechar={() => setCaptura(false)} />}
         <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-6 sm:px-8 sm:py-8"><Falha chave={rota}>{children}</Falha></main>
       </div>
     </div>

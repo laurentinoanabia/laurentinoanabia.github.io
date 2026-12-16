@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Check, Repeat, ListChecks, Plus } from "lucide-react";
 import { apagar, atualizar, criar, useTabela } from "../../lib/dados";
 import { dataCurta, hojeISO } from "../../lib/datas";
@@ -28,11 +28,14 @@ export async function alternarConclusao(t: Tarefa, subs: Subtarefa[]) {
   }
 }
 
-export function Tarefas() {
+export function Tarefas({ abrir }: { abrir?: string }) {
   const { itens: tarefas, carregando, erro } = useTabela<Tarefa>("tasks");
   const { itens: subs } = useTabela<Subtarefa>("subtasks", "position");
   const [filtro, setFiltro] = useState<Filtro>("abertas");
-  const [aberto, setAberto] = useState<string | null>(null);
+  const [aberto, setAberto] = useState<string | null>(abrir ?? null);
+  useEffect(() => setAberto(abrir ?? null), [abrir]);
+  // Fechar uma tarefa aberta por link (busca, Visão geral) volta para a lista.
+  const fechar = () => { setAberto(null); if (abrir) location.hash = "#/planejamento"; };
   const [titulo, setTitulo] = useState("");
   const [prazo, setPrazo] = useState("");
   const [prioridade, setPrioridade] = useState<Prioridade>("media");
@@ -114,8 +117,8 @@ export function Tarefas() {
           </section>
         ))}
       {atual && (
-        <DetalheTarefa tarefa={atual} subtarefas={subs.filter((s) => s.task_id === atual.id)} aoFechar={() => setAberto(null)}
-                       aoApagar={async () => { await tentar(() => apagar("tasks", atual.id)); setAberto(null); }} />
+        <DetalheTarefa tarefa={atual} subtarefas={subs.filter((s) => s.task_id === atual.id)} aoFechar={fechar}
+                       aoApagar={async () => { await tentar(() => apagar("tasks", atual.id)); fechar(); }} />
       )}
     </div>
   );
