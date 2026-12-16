@@ -37,7 +37,8 @@ class TesteModelo(unittest.TestCase):
     def test_todas_as_atividades_da_sala_aparecem(self):
         m = Modelo(dados=self.dados)
         origens = {r["origem"] for r in m.registros.values() if r.entidade != "documentos" and r["origem"]}
-        self.assertEqual(len([o for o in origens if o.startswith("sala/")]), 21)
+        # Compara com a lista atual da Sala de Ações em vez de um número fixo, que quebrava a cada atividade nova.
+        self.assertEqual({o.split("/", 1)[1] for o in origens if o.startswith("sala/")}, set(m._sala_atividades))
 
     def test_referencia_inexistente(self):
         self.escrever("projetos/teste.yaml", "titulo: T\ncategorias: [Economia]\ndata: 2026-12-01\n"
