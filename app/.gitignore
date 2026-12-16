@@ -4,3 +4,5 @@ dist/
 .env.*
 !.env.example
 *.tsbuildinfo
+# Cópia local de _site/dados/ para a prévia (gerada pelo ferramentas/gerar.py; não versionar)
+public/dados/

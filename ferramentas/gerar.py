@@ -10,15 +10,17 @@ sem SALA_DIR, o script faz um clone raso em _fontes/.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from hub.checar import checar  # noqa: E402
-from hub.fontes import RAIZ, carregar  # noqa: E402
+from hub.fontes import RAIZ, carregar, pasta_sala  # noqa: E402
 from hub.modelo import Modelo  # noqa: E402
 from hub.paginas import Erro, construir  # noqa: E402
+from hub.sala import dados_sala  # noqa: E402
 
 
 def main() -> int:
@@ -34,7 +36,12 @@ def main() -> int:
             for e in m.erros:
                 print(" -", e)
             return 1
-        n = construir(carregar(), m, destino)
+        fontes = carregar()
+        n = construir(fontes, m, destino)
+        # Dados públicos da Sala de Ações para a aba do ANA OS (o app lê /dados/sala.json).
+        (destino / "dados").mkdir(parents=True, exist_ok=True)
+        (destino / "dados" / "sala.json").write_text(
+            json.dumps(dados_sala(pasta_sala(), fontes), ensure_ascii=False, indent=1), encoding="utf-8")
     except Erro as e:
         print(f"Erro: {e}")
         return 1

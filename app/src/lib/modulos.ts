@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, CalendarCheck, GraduationCap, FolderKanban, LineChart, BookOpen, Wallet, Compass, Target,
+  LayoutDashboard, CalendarCheck, ChartCandlestick, GraduationCap, FolderKanban, LineChart, BookOpen, Wallet, Compass, Target,
   Settings, type LucideIcon,
 } from "lucide-react";
 
@@ -11,6 +11,7 @@ export const MODULOS: Modulo[] = [
   { rota: "/", nome: "Visão geral", icone: LayoutDashboard, pronto: true },
   { rota: "/planejamento", nome: "Planejamento", icone: CalendarCheck, pronto: true },
   { rota: "/faculdade", nome: "Faculdade e estudos", icone: GraduationCap, pronto: true },
+  { rota: "/sala", nome: "Sala de Ações", icone: ChartCandlestick, pronto: true },
   { rota: "/projetos", nome: "Projetos", icone: FolderKanban, pronto: false },
   { rota: "/investimentos", nome: "Investimentos", icone: LineChart, pronto: false },
   { rota: "/conhecimento", nome: "Central de conhecimento", icone: BookOpen, pronto: false },

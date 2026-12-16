@@ -15,6 +15,14 @@ supabase/migrations/    SQL do banco (tabelas, RLS, Storage), na ordem em que é
 supabase/testes/        testes de segurança: sobem um Postgres temporário e tentam invadir os dados
 ```
 
+### Aba Sala de Ações
+
+Mostra a carteira do Setor Básico, os boletins, o painel e as atividades a partir de `/dados/sala.json`,
+que o `ferramentas/gerar.py` monta do repositório Sala_de_acoes (`ferramentas/hub/sala.py`) a cada publicação
+(e todo dia às 07:10). Só dados que já são públicos lá; sem nomes de pessoas; nenhum preço sem data (entrada em
+31/12/2025 e cotação de referência de cada boletim). As anotações por empresa são privadas: tabelas `companies` e
+`investment_notes` no Supabase. Para a prévia local, copie `_site/dados/` para `app/public/dados/` (não versionado).
+
 ## Ligar o Supabase (uma vez)
 
 1. Crie o projeto em https://supabase.com/dashboard (região São Paulo).

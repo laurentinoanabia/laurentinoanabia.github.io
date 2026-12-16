@@ -37,9 +37,27 @@ def urls_sala() -> set[str] | None:
     return paginas | (ler("arquivos.txt") or set())
 
 
+def checar_sala_json(destino: Path, sala: set[str] | None) -> list[str]:
+    """dados/sala.json (aba Sala de Ações do app): nada proibido no texto e só links que a Sala publica."""
+    p = destino / "dados" / "sala.json"
+    if not p.exists():
+        return []  # só o gerar.py cria o arquivo; páginas montadas à parte (testes) não têm
+    texto = p.read_text(encoding="utf-8")
+    probs = [f"dados/sala.json: termo que não pode ser público ({padrao})"
+             for padrao in PROIBIDAS if re.search(padrao, texto, flags=re.I if "Prof" not in padrao else 0)]
+    if sala is not None:
+        for url in re.findall(r'"(https?://[^"]+)"', texto):
+            if url.startswith(SALA_URL):
+                rel = unquote(url[len(SALA_URL):])
+                if rel and rel not in sala and rel.rstrip("/") + "/" not in sala:
+                    probs.append(f"dados/sala.json: link para a Sala que não existe ({rel})")
+    return probs
+
+
 def checar(destino: Path) -> list[str]:
     problemas = []
     sala = urls_sala()
+    problemas += checar_sala_json(destino, sala)
     for html in sorted(destino.rglob("*.html")):
         texto = html.read_text(encoding="utf-8")
         visivel = re.sub(r"<[^>]+>", " ", texto)

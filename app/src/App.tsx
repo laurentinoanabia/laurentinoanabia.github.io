@@ -8,12 +8,14 @@ import { Configuracoes } from "./modulos/Configuracoes";
 import { NaoEncontrado } from "./modulos/NaoEncontrado";
 import { Planejamento } from "./modulos/planejamento/Planejamento";
 import { Faculdade } from "./modulos/faculdade/Faculdade";
+import { Sala } from "./modulos/sala/Sala";
 import { VisaoGeral } from "./modulos/visao/VisaoGeral";
 
 function Pagina({ rota }: { rota: string }) {
   if (rota === "/") return <VisaoGeral />;
   if (rota === "/configuracoes") return <Configuracoes />;
   if (rota === "/faculdade" || rota.startsWith("/faculdade/")) return <Faculdade rota={rota} />;
+  if (rota === "/sala" || rota.startsWith("/sala/")) return <Sala rota={rota} />;
   if (rota === "/planejamento" || rota.startsWith("/planejamento/")) return <Planejamento rota={rota} />;
   return <NaoEncontrado />;
 }
