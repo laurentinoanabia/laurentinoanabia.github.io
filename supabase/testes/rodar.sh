@@ -14,3 +14,4 @@ psql=(psql -h "$tmp" -U postgres -d postgres -q -v ON_ERROR_STOP=1)
 "${psql[@]}" -f "$aqui/stub_supabase.sql"
 for m in "$aqui"/../migrations/*.sql; do "${psql[@]}" -f "$m"; done
 "${psql[@]}" -f "$aqui/rls.sql"
+"${psql[@]}" -f "$aqui/dono.sql"

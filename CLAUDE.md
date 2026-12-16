@@ -3,7 +3,7 @@
 Raiz = ANA OS (app privado em `app/`, banco em `supabase/`, manual em `docs/ana-os.md`); portfólio público
 em `/portfolio/` (gerador Python). Tudo em português do Brasil.
 
-- ANA OS: dados só no Supabase, nunca no repositório. Toda tabela nova com `user_id`, RLS forçada e entrada
+- ANA OS: dados só no Supabase, nunca no repositório. Toda tabela nova com `user_id`, RLS ligada (sem FORCE) e entrada
   no teste `supabase/testes/rls.sql`. Só URL e chave publicável no front. Módulo só aparece na barra lateral
   (`pronto: true`) quando funciona de verdade. Antes do PR: `cd app && npm test && npm run build` e
   `bash supabase/testes/rodar.sh`.
