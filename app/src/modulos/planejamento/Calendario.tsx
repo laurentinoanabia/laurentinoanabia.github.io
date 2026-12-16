@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, Plus, Square, Trash2 } from "lucide-react";
 import { apagar, atualizar, criar, useTabela } from "../../lib/dados";
 import { hojeISO } from "../../lib/datas";
@@ -16,12 +16,14 @@ function rascunhoDe(e: Evento): Rascunho {
            fim: e.ends_at && !e.all_day ? horaLocal(e.ends_at) : "", all_day: e.all_day, location: e.location ?? "", notes: e.notes ?? "" };
 }
 
-export function Calendario() {
+export function Calendario({ dia }: { dia?: string }) {
   const { itens: eventos, erro } = useTabela<Evento>("events", "starts_at");
   const { itens: tarefas } = useTabela<Tarefa>("tasks");
   const hoje = hojeISO();
-  const [visao, setVisao] = useState<Visao>(() => (matchMedia("(max-width: 640px)").matches ? "dia" : "mes"));
-  const [ref, setRef] = useState(hoje);
+  const [visao, setVisao] = useState<Visao>(() => (dia || matchMedia("(max-width: 640px)").matches ? "dia" : "mes"));
+  const [ref, setRef] = useState(dia ?? hoje);
+  // Link para um dia (busca, Visão geral): abre a visão do dia.
+  useEffect(() => { if (dia) { setRef(dia); setVisao("dia"); } }, [dia]);
   const [edit, setEdit] = useState<Rascunho | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
