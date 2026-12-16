@@ -6,11 +6,13 @@ import { useSessao } from "./lib/sessao";
 import { configurado } from "./lib/supabase";
 import { Configuracoes } from "./modulos/Configuracoes";
 import { NaoEncontrado } from "./modulos/NaoEncontrado";
+import { Planejamento } from "./modulos/planejamento/Planejamento";
 import { VisaoGeral } from "./modulos/VisaoGeral";
 
 function Pagina({ rota }: { rota: string }) {
   if (rota === "/") return <VisaoGeral />;
   if (rota === "/configuracoes") return <Configuracoes />;
+  if (rota === "/planejamento" || rota.startsWith("/planejamento/")) return <Planejamento rota={rota} />;
   return <NaoEncontrado />;
 }
 

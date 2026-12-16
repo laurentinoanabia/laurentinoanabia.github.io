@@ -9,7 +9,7 @@ export type Modulo = { rota: string; nome: string; icone: LucideIcon; pronto: bo
    a barra lateral não mostra módulo que ainda não existe. */
 export const MODULOS: Modulo[] = [
   { rota: "/", nome: "Visão geral", icone: LayoutDashboard, pronto: true },
-  { rota: "/planejamento", nome: "Planejamento", icone: CalendarCheck, pronto: false },
+  { rota: "/planejamento", nome: "Planejamento", icone: CalendarCheck, pronto: true },
   { rota: "/faculdade", nome: "Faculdade e estudos", icone: GraduationCap, pronto: false },
   { rota: "/projetos", nome: "Projetos", icone: FolderKanban, pronto: false },
   { rota: "/investimentos", nome: "Investimentos", icone: LineChart, pronto: false },
