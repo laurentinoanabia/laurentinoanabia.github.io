@@ -21,3 +21,25 @@ export type Evento = {
 };
 export type Habito = { id: string; name: string; frequency: "diaria" | "semanal" | "mensal"; target_per_period: number; active: boolean; created_at: string };
 export type RegistroHabito = { id: string; habit_id: string; date: string; count: number };
+
+export type StatusDisciplina = "planejada" | "em_andamento" | "concluida" | "trancada";
+export type Disciplina = {
+  id: string; kind: "disciplina" | "curso"; name: string; code: string | null; semester: string | null; institution: string | null;
+  professor: string | null; schedule: string | null; workload_hours: number | null; status: StatusDisciplina;
+  final_grade: number | null; url: string | null; legacy_id: string | null; created_at: string;
+};
+export type TipoAvaliacao = "prova" | "trabalho" | "seminario" | "lista" | "outro";
+export type Avaliacao = {
+  id: string; subject_id: string; title: string; kind: TipoAvaliacao; date: string | null; weight: number | null;
+  grade: number | null; max_grade: number | null; notes: string | null; created_at: string;
+};
+export type SessaoEstudo = { id: string; subject_id: string | null; project_id: string | null; started_at: string; minutes: number; notes: string | null; created_at: string };
+export type Nota = { id: string; title: string; body: string | null; url: string | null; kind: "nota" | "documento" | "referencia" | "link";
+  favorite: boolean; project_id: string | null; subject_id: string | null; legacy_id: string | null; created_at: string };
+
+export const STATUS_DISCIPLINA: Record<StatusDisciplina, string> = {
+  planejada: "Planejada", em_andamento: "Cursando", concluida: "Concluída", trancada: "Trancada",
+};
+export const TIPO_AVALIACAO: Record<TipoAvaliacao, string> = {
+  prova: "Prova", trabalho: "Trabalho", seminario: "Seminário", lista: "Lista", outro: "Outro",
+};
