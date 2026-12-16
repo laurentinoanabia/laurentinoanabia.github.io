@@ -5,6 +5,7 @@ import { useSessao } from "../lib/sessao";
 import { supabase } from "../lib/supabase";
 import type { Tema } from "../lib/tema";
 import { Aviso, Botao, Campo, Cartao } from "../componentes/ui";
+import { ImportarMeuAno } from "./ImportarMeuAno";
 
 const TEMAS: { valor: Tema; nome: string; icone: typeof Sun }[] = [
   { valor: "claro", nome: "Claro", icone: Sun },
@@ -137,6 +138,7 @@ export function Configuracoes() {
         <div className="space-y-5"><Perfil /><Seguranca /></div>
         <div className="space-y-5"><Aparencia /><Exportar /><Sobre /></div>
       </div>
+      <ImportarMeuAno />
     </div>
   );
 }
