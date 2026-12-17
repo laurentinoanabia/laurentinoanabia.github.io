@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, Plus, Square, Trash2 } from "lucide-react";
+import { useAgendaGoogle, type EventoExibido } from "../../lib/agendaGoogle";
 import { apagar, atualizar, criar, useTabela } from "../../lib/dados";
 import { hojeISO } from "../../lib/datas";
 import type { Evento, Tarefa } from "../../lib/tipos";
@@ -16,6 +17,13 @@ function rascunhoDe(e: Evento): Rascunho {
            fim: e.ends_at && !e.all_day ? horaLocal(e.ends_at) : "", all_day: e.all_day, location: e.location ?? "", notes: e.notes ?? "" };
 }
 
+function quando(e: Evento): string {
+  const dia = (iso: string) => new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).format(new Date(iso));
+  if (e.all_day) return e.ends_at ? `${dia(e.starts_at)} a ${dia(e.ends_at)}` : `${dia(e.starts_at)}, dia inteiro`;
+  const fim = e.ends_at ? (diaLocal(e.ends_at) === diaLocal(e.starts_at) ? horaLocal(e.ends_at) : `${dia(e.ends_at)} ${horaLocal(e.ends_at)}`) : "";
+  return `${dia(e.starts_at)}, ${horaLocal(e.starts_at)}${fim ? ` às ${fim}` : ""}`;
+}
+
 export function Calendario({ dia }: { dia?: string }) {
   const { itens: eventos, erro } = useTabela<Evento>("events", "starts_at");
   const { itens: tarefas } = useTabela<Tarefa>("tasks");
@@ -27,9 +35,13 @@ export function Calendario({ dia }: { dia?: string }) {
   const [edit, setEdit] = useState<Rascunho | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
+  const [google, setGoogle] = useState<EventoExibido | null>(null);
+
   const dias = diasDaVisao(visao, ref);
+  const g = useAgendaGoogle(dias[0], dias[dias.length - 1]);
+  const todos: EventoExibido[] = [...eventos, ...g.eventos];
   const doDia = (d: string) => ({
-    evs: eventosDoDia(eventos, d),
+    evs: eventosDoDia(todos, d),
     ts: tarefas.filter((t) => aberta(t) && t.due_date === d),
   });
 
@@ -48,9 +60,11 @@ export function Calendario({ dia }: { dia?: string }) {
     } catch (er) { setMsg((er as Error).message); }
   }
 
-  const Item = ({ e }: { e: Evento }) => (
-    <button onClick={() => setEdit(rascunhoDe(e))}
-            className="block w-full truncate rounded-md bg-azul/12 px-2 py-1 text-left text-xs font-medium text-azul hover:bg-azul/20">
+  const Item = ({ e }: { e: EventoExibido }) => (
+    <button onClick={() => (e.origem === "google" ? setGoogle(e) : setEdit(rascunhoDe(e)))}
+            title={e.origem === "google" ? "Da Google Agenda" : undefined}
+            className={`block w-full truncate rounded-md px-2 py-1 text-left text-xs font-medium ${e.origem === "google"
+              ? "bg-violeta/12 text-violeta hover:bg-violeta/20" : "bg-azul/12 text-azul hover:bg-azul/20"}`}>
       {!e.all_day && <span className="mr-1 opacity-80">{horaLocal(e.starts_at)}</span>}{e.title}
     </button>
   );
@@ -83,6 +97,7 @@ export function Calendario({ dia }: { dia?: string }) {
         </Botao>
       </div>
       {erro && <Aviso>{erro}</Aviso>}
+      {g.erro && <Aviso>{g.erro}</Aviso>}
 
       {visao === "mes" ? (
         <div className="overflow-hidden rounded-xl border border-borda bg-cartao">
@@ -128,6 +143,17 @@ export function Calendario({ dia }: { dia?: string }) {
             );
           })}
         </div>
+      )}
+
+      {google && (
+        <Painel titulo={google.title} aoFechar={() => setGoogle(null)}>
+          <dl className="space-y-3 text-sm">
+            <div><dt className="text-suave">Quando</dt><dd>{quando(google)}</dd></div>
+            {google.location && <div><dt className="text-suave">Local</dt><dd>{google.location}</dd></div>}
+            {google.notes && <div><dt className="text-suave">Notas</dt><dd className="whitespace-pre-wrap break-words">{google.notes}</dd></div>}
+          </dl>
+          <p className="mt-4 text-xs text-suave">Vem da Google Agenda. Para mudar ou apagar, edite lá: aqui atualiza sozinho.</p>
+        </Painel>
       )}
 
       {edit && (

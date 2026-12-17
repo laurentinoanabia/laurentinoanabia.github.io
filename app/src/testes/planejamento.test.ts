@@ -81,3 +81,22 @@ describe("hábitos", () => {
   it("conta a sequência de dias", () => { expect(sequencia("h", regs, hoje)).toBe(3); });
   it("conta o período da semana (desde segunda)", () => { expect(feitosNoPeriodo(h, regs, hoje)).toBe(3); });
 });
+
+import { paraEvento } from "../lib/agendaGoogle";
+import { eventosDoDia } from "../modulos/planejamento/calendario-logica";
+describe("Google Agenda", () => {
+  it("evento de dia inteiro cai no dia local certo, inclusive o último dia", () => {
+    const e = paraEvento({ uid: "v", titulo: "Viagem", inicio: "2026-12-19", fim: "2026-12-21", dia_inteiro: true, local: null, notas: null });
+    expect(e.id).toBe("google:v");
+    expect(eventosDoDia([e], "2026-12-18")).toHaveLength(0);
+    expect(eventosDoDia([e], "2026-12-19")).toHaveLength(1);
+    expect(eventosDoDia([e], "2026-12-21")).toHaveLength(1);
+    expect(eventosDoDia([e], "2026-12-22")).toHaveLength(0);
+  });
+  it("evento com hora mantém o instante", () => {
+    const e = paraEvento({ uid: "a", titulo: "Aula", inicio: "2026-12-17T20:30:00.000Z", fim: "2026-12-17T22:00:00.000Z", dia_inteiro: false, local: "UFPB", notas: null });
+    expect(e.starts_at).toBe("2026-12-17T20:30:00.000Z");
+    expect(e.all_day).toBe(false);
+    expect(e.location).toBe("UFPB");
+  });
+});

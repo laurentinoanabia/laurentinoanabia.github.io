@@ -45,6 +45,24 @@ que o `ferramentas/gerar.py` monta do repositório Sala_de_acoes (`ferramentas/h
    Para trocar de projeto, crie as variáveis `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` em Settings ›
    Secrets and variables › Actions › Variables. Nunca a service_role/secret key nem a senha do banco.
 
+## Google Agenda (opcional, uma vez)
+
+O Calendário mostra, em violeta e só para leitura, os eventos da sua Google Agenda. Quem lê é a função
+`supabase/functions/agenda-google` (no Supabase, não no navegador), a cada vez que você abre o calendário:
+nada é copiado para o banco, então o que você muda no Google aparece aqui na hora, sem rotina agendada.
+Sem a função instalada, o calendário funciona como antes.
+
+1. Google Agenda (computador) › Configurações › a sua agenda › Integrar agenda › copie o
+   "Endereço secreto no formato iCal". Ele dá acesso de leitura à agenda inteira: nunca cole em arquivo do
+   repositório, chat ou issue. Se vazar, use "Redefinir" ali mesmo e troque o segredo do passo 3.
+2. Supabase › Edge Functions › Deploy a new function › Via Editor: nome `agenda-google`, cole o conteúdo de
+   `supabase/functions/agenda-google/index.ts` e publique (deixe "Verify JWT" ligado).
+3. Supabase › Edge Functions › Secrets: crie `GOOGLE_ICAL_URL` (o endereço do passo 1) e `AGENDA_DONA_ID`
+   (o seu User UID, em Authentication › Users). Só esse usuário consegue chamar a função.
+
+Limites: o Google atualiza o endereço iCal com alguns minutos de atraso; eventos de outras agendas (feriados,
+agendas compartilhadas) não entram, só a agenda do endereço copiado.
+
 ## Desenvolver
 
 ```
