@@ -1,13 +1,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Check, Repeat, ListChecks, Plus } from "lucide-react";
-import { apagar, atualizar, criar, useTabela } from "../../lib/dados";
+import { criar, useTabela } from "../../lib/dados";
 import { dataCurta, hojeISO } from "../../lib/datas";
-import { PRIORIDADE, type Prioridade, type Subtarefa, type Tarefa } from "../../lib/tipos";
-import { recado } from "../../componentes/Recado";
+import { PRIORIDADE, type Disciplina, type Prioridade, type Subtarefa, type Tarefa } from "../../lib/tipos";
+import { apagarComVolta } from "../../lib/lixeira";
 import { Aviso, Botao } from "../../componentes/ui";
-import { Vazio } from "../../componentes/campos";
+import { Escolha, Vazio } from "../../componentes/campos";
 import { DetalheTarefa } from "./DetalheTarefa";
-import { aberta, agrupar, filtrar, FILTROS, proximaOcorrencia, type Filtro } from "./tarefas-logica";
+import { alternarConclusao } from "./acoes";
+import { aberta, agrupar, filtrar, FILTROS, ORDENS, type Filtro, type Ordem } from "./tarefas-logica";
 
 const COR_PRIORIDADE: Record<Prioridade, string> = {
   urgente: "bg-destaque text-sobre", alta: "bg-rose text-sobre-rose", media: "ring-1 ring-inset ring-borda text-suave", baixa: "text-suave",
@@ -16,35 +17,15 @@ export function SeloPrioridade({ p }: { p: Prioridade }) {
   return <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${COR_PRIORIDADE[p]}`}>{PRIORIDADE[p]}</span>;
 }
 
-/** Concluir (ou reabrir) uma tarefa; se ela repete, cria a próxima com as subtarefas desmarcadas.
-    Mostra o recado com "Desfazer", que devolve a tarefa como estava e apaga a próxima ocorrência criada. */
-export async function alternarConclusao(t: Tarefa, subs: Subtarefa[]) {
-  const antes = { status: t.status, completed_at: t.completed_at }; // guardado agora: `t` pode mudar depois
-  const voltar = () => atualizar("tasks", t.id, antes);
-  if (!aberta(t)) {
-    await atualizar("tasks", t.id, { status: "nao_iniciada", completed_at: null });
-    recado("Tarefa reaberta", voltar);
-    return;
-  }
-  await atualizar("tasks", t.id, { status: "concluida", completed_at: new Date().toISOString() });
-  const prox = proximaOcorrencia(t);
-  let nova: Tarefa | null = null;
-  if (prox) {
-    nova = await criar<Tarefa>("tasks", prox);
-    for (const s of subs.filter((s) => s.task_id === t.id)) {
-      await criar("subtasks", { task_id: nova.id, title: s.title, position: s.position });
-    }
-  }
-  recado(prox ? "Concluída; a próxima já está na lista" : "Tarefa concluída", async () => {
-    if (nova) await apagar("tasks", nova.id);
-    await voltar();
-  });
-}
+// Filtro e ordem continuam os mesmos ao sair e voltar para a tela, até fechar o app.
+let lembrado = { filtro: "abertas" as Filtro, ordem: "prazo" as Ordem, disciplina: "", prioridade: "" };
 
 export function Tarefas({ abrir }: { abrir?: string }) {
   const { itens: tarefas, carregando, erro } = useTabela<Tarefa>("tasks");
   const { itens: subs } = useTabela<Subtarefa>("subtasks", "position");
-  const [filtro, setFiltro] = useState<Filtro>("abertas");
+  const { itens: disciplinas } = useTabela<Disciplina>("academic_subjects", "name");
+  const [v, setV] = useState(lembrado);
+  const ver = (m: Partial<typeof lembrado>) => { lembrado = { ...v, ...m }; setV(lembrado); };
   const [aberto, setAberto] = useState<string | null>(abrir ?? null);
   useEffect(() => setAberto(abrir ?? null), [abrir]);
   // Fechar uma tarefa aberta por link (busca, Visão geral) volta para a lista.
@@ -66,7 +47,12 @@ export function Tarefas({ abrir }: { abrir?: string }) {
     setTitulo("");
   }
 
-  const grupos = agrupar(filtrar(tarefas, filtro, hoje), hoje);
+  const nomeDisc = new Map(disciplinas.map((d) => [d.id, d.name]));
+  // Só oferece as disciplinas que têm tarefa (a escolhida continua na lista mesmo se ficar vazia).
+  const comTarefa = disciplinas.filter((d) => d.id === v.disciplina || tarefas.some((t) => t.subject_id === d.id));
+  const visiveis = filtrar(tarefas, v.filtro, hoje).filter((t) => (!v.disciplina || t.subject_id === v.disciplina) && (!v.prioridade || t.priority === v.prioridade));
+  const grupos = agrupar(visiveis, hoje, v.ordem, nomeDisc);
+  const filtrado = v.disciplina || v.prioridade;
   const atual = tarefas.find((t) => t.id === aberto) ?? null;
 
   return (
@@ -85,12 +71,29 @@ export function Tarefas({ abrir }: { abrir?: string }) {
         </div>
       </form>
 
-      <div role="tablist" aria-label="Filtro" className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Filtro" className="flex flex-wrap gap-2 max-sm:-mx-5 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-5 max-sm:py-1">
         {FILTROS.map((f) => (
-          <button key={f.valor} role="tab" aria-selected={filtro === f.valor} onClick={() => setFiltro(f.valor)}
-                  className={`min-h-10 rounded-full border px-4 text-sm ${filtro === f.valor
+          <button key={f.valor} role="tab" aria-selected={v.filtro === f.valor} onClick={() => ver({ filtro: f.valor })}
+                  className={`min-h-10 shrink-0 rounded-full border px-4 text-sm ${v.filtro === f.valor
                     ? "border-destaque bg-destaque font-semibold text-sobre" : "border-borda text-suave hover:text-texto"}`}>{f.nome}</button>
         ))}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 max-sm:-mx-5 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-5 max-sm:py-1">
+        <Escolha rotulo="Organizar por" valor={v.ordem} aoMudar={(x) => ver({ ordem: x as Ordem })}>
+          {ORDENS.map((o) => <option key={o.valor} value={o.valor}>{o.nome}</option>)}
+        </Escolha>
+        <Escolha rotulo="Prioridade" valor={v.prioridade} aoMudar={(x) => ver({ prioridade: x })}>
+          <option value="">Todas</option>
+          {Object.entries(PRIORIDADE).map(([p, n]) => <option key={p} value={p}>{n}</option>)}
+        </Escolha>
+        {comTarefa.length > 0 && (
+          <Escolha rotulo="Disciplina" valor={v.disciplina} aoMudar={(x) => ver({ disciplina: x })}>
+            <option value="">Todas</option>
+            {comTarefa.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </Escolha>
+        )}
+        {filtrado && <button onClick={() => ver({ prioridade: "", disciplina: "" })} className="min-h-11 shrink-0 px-2 text-sm font-semibold text-destaque hover:underline">Limpar filtros</button>}
       </div>
 
       {(erro || falha) && <Aviso>{erro ?? falha}</Aviso>}
@@ -105,7 +108,7 @@ export function Tarefas({ abrir }: { abrir?: string }) {
                 const feita = !aberta(t);
                 return (
                   <li key={t.id} className="flex items-center gap-1 pr-3">
-                    <button onClick={() => tentar(() => alternarConclusao(t, subs))}
+                    <button onClick={() => tentar(() => alternarConclusao(t, subs, tarefas))}
                             aria-label={feita ? `Reabrir ${t.title}` : `Concluir ${t.title}`}
                             className="grid size-12 shrink-0 place-items-center">
                       <span className={`grid size-5 place-items-center rounded-full border-[1.6px] ${feita ? "border-destaque bg-destaque text-sobre" : "border-contorno"}`}>
@@ -114,12 +117,13 @@ export function Tarefas({ abrir }: { abrir?: string }) {
                     </button>
                     <button onClick={() => setAberto(t.id)} className="flex min-h-12 min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 py-2 text-left">
                       <span className={`min-w-0 flex-1 basis-48 text-[15px] ${feita ? "text-suave line-through" : ""}`}>{t.title}</span>
-                      <span className="flex items-center gap-2 text-xs text-suave">
+                      <span className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] text-suave">
                         {s.length > 0 && <span className="inline-flex items-center gap-1"><ListChecks size={14} />{s.filter((x) => x.done).length}/{s.length}</span>}
                         {t.recurrence && <Repeat size={14} aria-label="Repete" />}
                         {t.status === "em_andamento" && <span className="text-destaque">Em andamento</span>}
+                        {t.subject_id && nomeDisc.has(t.subject_id) && v.ordem !== "disciplina" && <span className="max-w-40 truncate">{nomeDisc.get(t.subject_id)}</span>}
                         {t.status === "adiada" && <span>Adiada</span>}
-                        {t.due_date && <span className={aberta(t) && t.due_date < hoje ? "font-medium text-erro" : ""}>{dataCurta(t.due_date, hoje)}</span>}
+                        {t.due_date && <span className={aberta(t) && t.due_date < hoje ? "font-medium text-erro" : ""}>{dataCurta(t.due_date, hoje)}{t.due_time ? `, ${t.due_time.slice(0, 5)}` : ""}</span>}
                         <SeloPrioridade p={t.priority} />
                       </span>
                     </button>
@@ -130,8 +134,8 @@ export function Tarefas({ abrir }: { abrir?: string }) {
           </section>
         ))}
       {atual && (
-        <DetalheTarefa tarefa={atual} subtarefas={subs.filter((s) => s.task_id === atual.id)} aoFechar={fechar}
-                       aoApagar={async () => { await tentar(() => apagar("tasks", atual.id)); fechar(); }} />
+        <DetalheTarefa key={atual.id} tarefa={atual} subtarefas={subs.filter((s) => s.task_id === atual.id)} todas={tarefas} disciplinas={disciplinas} aoFechar={fechar}
+                       aoApagar={() => tentar(async () => { await apagarComVolta("tasks", atual.id, "Tarefa apagada"); fechar(); })} />
       )}
     </div>
   );

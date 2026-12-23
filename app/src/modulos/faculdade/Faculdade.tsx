@@ -1,13 +1,18 @@
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, Download, ExternalLink, Plus, Trash2 } from "lucide-react";
-import { apagar, criar, useTabela } from "../../lib/dados";
+import { criar, useTabela } from "../../lib/dados";
+import { apagarComVolta } from "../../lib/lixeira";
 import { dataCurta, hojeISO } from "../../lib/datas";
 import { href } from "../../lib/rotas";
-import { STATUS_DISCIPLINA, TIPO_AVALIACAO, type Avaliacao, type Disciplina, type Nota, type SessaoEstudo } from "../../lib/tipos";
+import { STATUS_DISCIPLINA, TIPO_AVALIACAO, type Avaliacao, type Disciplina, type Nota, type SessaoEstudo, type Tarefa } from "../../lib/tipos";
 import { Aviso, Botao, Campo, Cartao } from "../../componentes/ui";
-import { Abas, Selecao, Vazio } from "../../componentes/campos";
+import { Colunas } from "../../componentes/Colunas";
+import { Abas, Escolha, Selecao, Vazio } from "../../componentes/campos";
 import { segundaDaSemana } from "../planejamento/calendario-logica";
-import { disciplinasDoPortfolio, fmtHoras, fmtNota, mediaDa, minutosPorDisciplina, porSemestre } from "./faculdade-logica";
+import { PRIORIZAR } from "../visao/visao-logica";
+import { aberta } from "../planejamento/tarefas-logica";
+import { SeloPrioridade } from "../planejamento/Tarefas";
+import { disciplinasDoPortfolio, estudoPorSemana, fmtHoras, fmtNota, mediaDa, minutosPorDisciplina, porSemestre } from "./faculdade-logica";
 import { FormAvaliacao } from "./FormAvaliacao";
 import { FormDisciplina } from "./FormDisciplina";
 
@@ -67,7 +72,7 @@ function Disciplinas() {
                    className="block rounded-xl border border-borda bg-cartao p-4 transition hover:border-destaque/60">
                   <div className="flex items-start justify-between gap-3">
                     <h4 className="font-medium leading-snug">{d.name}</h4>
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${d.status === "em_andamento" ? "bg-destaque/10 text-destaque" : "bg-lateral text-suave"}`}>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${d.status === "em_andamento" ? "bg-rose font-semibold text-sobre-rose" : "bg-lateral text-suave"}`}>
                       {STATUS_DISCIPLINA[d.status]}
                     </span>
                   </div>
@@ -116,20 +121,29 @@ function ListaAvaliacoes({ avs, disciplinas, aoAbrir, mostrarDisciplina = true }
 function Avaliacoes() {
   const { disciplinas, avaliacoes, erro } = useFaculdade();
   const [edit, setEdit] = useState<Avaliacao | "nova" | null>(null);
+  const [disc, setDisc] = useState("");
+  const doFiltro = avaliacoes.filter((a) => !disc || a.subject_id === disc);
   const hoje = hojeISO();
   const ord = (a: Avaliacao, b: Avaliacao) => (a.date ?? "9999").localeCompare(b.date ?? "9999");
-  const proximas = avaliacoes.filter((a) => a.grade == null).sort(ord);
-  const feitas = avaliacoes.filter((a) => a.grade != null).sort((a, b) => ord(b, a));
+  const proximas = doFiltro.filter((a) => a.grade == null).sort(ord);
+  const feitas = doFiltro.filter((a) => a.grade != null).sort((a, b) => ord(b, a));
   return (
     <div className="space-y-5">
-      <Botao onClick={() => setEdit("nova")}><Plus size={18} />Avaliação</Botao>
+      <div className="flex flex-wrap gap-2">
+        <Botao onClick={() => setEdit("nova")}><Plus size={18} />Avaliação</Botao>
+        {disciplinas.length > 1 && (
+          <Escolha rotulo="Disciplina" valor={disc} aoMudar={setDisc}>
+            <option value="">Todas</option>{disciplinas.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </Escolha>
+        )}
+      </div>
       {erro && <Aviso>{erro}</Aviso>}
       <section><h3 className="mb-2 text-sm font-semibold text-suave">Sem nota ainda · {proximas.length}</h3>
         <ListaAvaliacoes avs={proximas} disciplinas={disciplinas} aoAbrir={setEdit} /></section>
       <section><h3 className="mb-2 text-sm font-semibold text-suave">Com nota · {feitas.length}</h3>
         <ListaAvaliacoes avs={feitas} disciplinas={disciplinas} aoAbrir={setEdit} /></section>
       {proximas.some((a) => a.date && a.date < hoje) && <Aviso tipo="info">Datas em vermelho já passaram: lance a nota quando sair.</Aviso>}
-      {edit && <FormAvaliacao avaliacao={edit === "nova" ? undefined : edit} disciplinas={disciplinas} aoFechar={() => setEdit(null)} />}
+      {edit && <FormAvaliacao avaliacao={edit === "nova" ? undefined : edit} disciplinas={disciplinas} disciplinaInicial={disc || undefined} aoFechar={() => setEdit(null)} />}
     </div>
   );
 }
@@ -144,6 +158,7 @@ function Estudo() {
   const naSemana = minutosPorDisciplina(sessoes, desde);
   const totalSemana = [...naSemana.values()].reduce((s, m) => s + m, 0);
   const nome = (id: string | null) => (id ? disciplinas.find((d) => d.id === id)?.name ?? "—" : "Sem disciplina");
+  const porSemana = estudoPorSemana(sessoes, hoje);
   const recentes = [...sessoes].sort((a, b) => b.started_at.localeCompare(a.started_at)).slice(0, 15);
 
   async function registrar(e: FormEvent) {
@@ -158,7 +173,7 @@ function Estudo() {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start">
       <Cartao titulo="Registrar estudo">
         <form onSubmit={registrar} className="space-y-4">
           <Selecao rotulo="Disciplina" value={f.subject_id} onChange={(e) => setF({ ...f, subject_id: e.target.value })}>
@@ -187,6 +202,9 @@ function Estudo() {
             </ul>
           )}
         </Cartao>
+        {porSemana.some((s) => s.total > 0) && (
+          <Cartao titulo="Horas por semana"><Colunas itens={porSemana} escrever={(m) => (m / 60).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} /></Cartao>
+        )}
         {recentes.length > 0 && (
           <Cartao titulo="Registros recentes">
             <ul className="divide-y divide-borda text-sm">
@@ -195,7 +213,7 @@ function Estudo() {
                   <span className="w-20 shrink-0 text-suave">{dataCurta(hojeISO(new Date(s.started_at)), hoje)}</span>
                   <span className="min-w-0 flex-1 truncate">{nome(s.subject_id)}{s.notes ? ` · ${s.notes}` : ""}</span>
                   <span className="tabular-nums">{fmtHoras(s.minutes)}</span>
-                  <button aria-label="Apagar registro" onClick={() => apagar("study_sessions", s.id).catch((e) => setMsg({ tipo: "erro", t: e.message }))}
+                  <button aria-label="Apagar registro" onClick={() => apagarComVolta("study_sessions", s.id, "Registro apagado").catch((e) => setMsg({ tipo: "erro", t: e.message }))}
                           className="grid size-10 place-items-center rounded-lg text-suave hover:bg-lateral"><Trash2 size={15} /></button>
                 </li>
               ))}
@@ -210,6 +228,7 @@ function Estudo() {
 function DetalheDisciplina({ id }: { id: string }) {
   const { disciplinas, avaliacoes, sessoes, carregando } = useFaculdade();
   const { itens: notas } = useTabela<Nota>("knowledge_notes");
+  const { itens: tarefas } = useTabela<Tarefa>("tasks");
   const [editar, setEditar] = useState(false);
   const [aval, setAval] = useState<Avaliacao | "nova" | null>(null);
   const [mat, setMat] = useState({ title: "", url: "" });
@@ -220,6 +239,7 @@ function DetalheDisciplina({ id }: { id: string }) {
   const avs = avaliacoes.filter((a) => a.subject_id === id).sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999"));
   const media = mediaDa(avs);
   const estudo = sessoes.filter((s) => s.subject_id === id).reduce((t, s) => t + s.minutes, 0);
+  const pendentes = tarefas.filter((t) => t.subject_id === id && aberta(t)).sort(PRIORIZAR);
   const materiais = notas.filter((n) => n.subject_id === id);
 
   async function addMaterial(e: FormEvent) {
@@ -242,25 +262,38 @@ function DetalheDisciplina({ id }: { id: string }) {
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <Cartao><p className="text-sm text-suave">{d.final_grade != null ? "Nota final" : "Média parcial"}</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums">{fmtNota(d.final_grade ?? media)}</p>
+          <p className="mt-1 font-serif text-4xl leading-none tabular-nums">{fmtNota(d.final_grade ?? media)}</p>
           {d.final_grade == null && media === null && <p className="text-xs text-suave">Calculada quando houver notas lançadas.</p>}</Cartao>
-        <Cartao><p className="text-sm text-suave">Horas de estudo</p><p className="mt-1 text-2xl font-semibold">{fmtHoras(estudo)}</p></Cartao>
+        <Cartao><p className="text-sm text-suave">Horas de estudo</p><p className="mt-1 font-serif text-4xl leading-none">{fmtHoras(estudo)}</p></Cartao>
         <Cartao><p className="text-sm text-suave">Professor(a) e horário</p><p className="mt-1 text-[15px]">{d.professor || "—"}</p><p className="text-sm text-suave">{d.schedule || ""}</p></Cartao>
       </div>
       <section>
-        <div className="mb-2 flex items-center justify-between"><h3 className="font-semibold">Avaliações</h3>
+        <div className="mb-2 flex items-center justify-between"><h3 className="secao">Avaliações</h3>
           <Botao variante="secundario" onClick={() => setAval("nova")}><Plus size={16} />Avaliação</Botao></div>
         <ListaAvaliacoes avs={avs} disciplinas={disciplinas} aoAbrir={setAval} mostrarDisciplina={false} />
       </section>
       <section>
-        <h3 className="mb-2 font-semibold">Materiais</h3>
+        <h3 className="secao mb-2">Tarefas abertas</h3>
+        {pendentes.length === 0 ? <p className="text-[15px] text-suave">Nenhuma tarefa aberta desta disciplina. Para ligar uma, abra a tarefa e escolha a disciplina.</p> : (
+          <ul className="divide-y divide-borda rounded-xl border border-borda bg-cartao">
+            {pendentes.map((t) => (
+              <li key={t.id}><a href={href(`/planejamento/t/${t.id}`)} className="flex min-h-12 items-center gap-3 px-4 py-2 hover:bg-lateral/60">
+                <span className="min-w-0 flex-1">{t.title}</span>
+                {t.due_date && <span className={`shrink-0 text-sm ${t.due_date < hojeISO() ? "font-semibold text-erro" : "text-suave"}`}>{dataCurta(t.due_date)}</span>}
+                <SeloPrioridade p={t.priority} /></a></li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section>
+        <h3 className="secao mb-2">Materiais</h3>
         {materiais.length > 0 && (
           <ul className="mb-3 divide-y divide-borda rounded-xl border border-borda bg-cartao">
             {materiais.map((n) => (
               <li key={n.id} className="flex items-center gap-2 px-4">
                 {n.url ? <a href={n.url} target="_blank" rel="noopener noreferrer" className="flex min-h-12 flex-1 items-center gap-2 text-destaque hover:underline">{n.title}<ExternalLink size={14} /></a>
                        : <span className="flex min-h-12 flex-1 items-center">{n.title}</span>}
-                <button aria-label={`Apagar ${n.title}`} onClick={() => apagar("knowledge_notes", n.id).catch((e) => setMsg(e.message))}
+                <button aria-label={`Apagar ${n.title}`} onClick={() => apagarComVolta("knowledge_notes", n.id, "Material apagado").catch((e) => setMsg(e.message))}
                         className="grid size-10 place-items-center rounded-lg text-suave hover:bg-lateral"><Trash2 size={15} /></button>
               </li>
             ))}

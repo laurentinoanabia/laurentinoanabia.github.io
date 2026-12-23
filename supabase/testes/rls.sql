@@ -38,6 +38,20 @@ do $$ begin
   end if;
 end $$;
 
+-- 2b. "Desfazer" do app: a dona apaga e devolve a tarefa com o mesmo id, e as subtarefas voltam ligadas a ela.
+do $$
+declare t public.tasks; s public.subtasks;
+begin
+  select * into t from public.tasks; select * into s from public.subtasks;
+  delete from public.tasks where id = t.id;
+  if (select count(*) from public.subtasks) <> 0 then raise exception 'FALHA: a subtarefa ficou órfã'; end if;
+  insert into public.tasks select t.*;
+  insert into public.subtasks select s.*;
+  if (select count(*) from public.subtasks x join public.tasks y on y.id = x.task_id where y.id = t.id) <> 1 then
+    raise exception 'FALHA: desfazer não devolveu a tarefa com a subtarefa';
+  end if;
+end $$;
+
 -- 3. Indicador sem fonte é recusado.
 do $$ begin
   begin

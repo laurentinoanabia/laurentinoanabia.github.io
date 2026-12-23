@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from "react";
-import { Check, Flame, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Flame, Plus, Trash2 } from "lucide-react";
 import { apagar, atualizar, criar, useTabela } from "../../lib/dados";
 import { hojeISO, somarDias } from "../../lib/datas";
+import { apagarComVolta } from "../../lib/lixeira";
 import type { Habito, RegistroHabito } from "../../lib/tipos";
 import { Aviso, Botao, Campo } from "../../componentes/ui";
 import { Painel, Selecao, Vazio } from "../../componentes/campos";
 import { feitosNoPeriodo, sequencia } from "./habitos-logica";
 
+const dm = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`;
 const FREQ = { diaria: "por dia", semanal: "por semana", mensal: "por mês" };
 
 export function Habitos() {
@@ -15,8 +17,9 @@ export function Habitos() {
   const [nome, setNome] = useState("");
   const [edit, setEdit] = useState<Habito | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
+  const [desvio, setDesvio] = useState(0); // dias para trás a partir de hoje
   const hoje = hojeISO();
-  const dias = Array.from({ length: 7 }, (_, i) => somarDias(hoje, i - 6));
+  const dias = Array.from({ length: 7 }, (_, i) => somarDias(hoje, i - 6 + desvio));
 
   async function tentar(f: () => Promise<unknown>) { try { setFalha(null); await f(); } catch (e) { setFalha((e as Error).message); } }
 
@@ -43,49 +46,44 @@ export function Habitos() {
       {(erro || falha) && <Aviso>{erro ?? falha}</Aviso>}
       {!carregando && ativos.length === 0 && <Vazio>Nenhum hábito ativo. Crie um no campo acima.</Vazio>}
       {ativos.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-borda bg-cartao">
-          <table className="w-full min-w-[34rem] text-sm">
-            <thead>
-              <tr className="border-b border-borda text-xs text-suave">
-                <th className="px-4 py-2 text-left font-medium">Hábito</th>
-                {dias.map((d) => (
-                  <th key={d} className={`w-12 py-2 font-medium ${d === hoje ? "text-destaque" : ""}`}>
-                    {new Intl.DateTimeFormat("pt-BR", { weekday: "narrow" }).format(new Date(d + "T12:00"))}<br />{Number(d.slice(8))}
-                  </th>
-                ))}
-                <th className="px-3 py-2 text-right font-medium">Meta</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-borda">
-              {ativos.map((h) => {
-                const seq = h.frequency === "diaria" ? sequencia(h.id, regs, hoje) : 0;
-                const feitos = feitosNoPeriodo(h, regs, hoje);
-                return (
-                  <tr key={h.id}>
-                    <td className="px-4 py-1">
-                      <button onClick={() => setEdit(h)} className="min-h-11 text-left font-medium hover:text-destaque">{h.name}</button>
-                      {seq > 1 && <span className="ml-2 inline-flex items-center gap-0.5 text-xs text-vinho"><Flame size={13} />{seq} dias</span>}
-                    </td>
+        <section aria-label="Marcações da semana">
+          <div className="mb-2 flex items-center">
+            <h2 className="secao flex-1">{desvio === 0 ? "Últimos 7 dias" : `${dm(dias[0])} a ${dm(dias[6])}`}</h2>
+            {desvio < 0 && <button onClick={() => setDesvio(0)} className="min-h-11 px-2 text-[15px] font-semibold text-destaque hover:underline">Hoje</button>}
+            <button aria-label="7 dias anteriores" onClick={() => setDesvio(desvio - 7)} className="grid size-11 place-items-center rounded-lg hover:bg-lateral"><ChevronLeft size={20} /></button>
+            <button aria-label="7 dias seguintes" disabled={desvio === 0} onClick={() => setDesvio(desvio + 7)} className="-mr-3 grid size-11 place-items-center rounded-lg hover:bg-lateral disabled:opacity-25"><ChevronRight size={20} /></button>
+          </div>
+          <ul className="divide-y divide-borda rounded-xl border border-borda bg-cartao">
+            {ativos.map((h) => {
+              const seq = h.frequency === "diaria" ? sequencia(h.id, regs, hoje) : 0;
+              const feitos = feitosNoPeriodo(h, regs, hoje);
+              return (
+                <li key={h.id} className="gap-6 px-4 py-3 sm:flex sm:items-center">
+                  <div className="flex min-w-0 flex-1 items-center gap-3 sm:block">
+                    <button onClick={() => setEdit(h)} className="min-h-11 min-w-0 flex-1 text-left font-medium hover:text-destaque sm:min-h-0">{h.name}</button>
+                    <p className="flex shrink-0 items-center gap-3 text-sm text-suave">
+                      <span className={`tabular-nums ${feitos >= h.target_per_period ? "font-semibold text-ok" : ""}`}>{feitos} de {h.target_per_period} {FREQ[h.frequency]}</span>
+                      {seq > 1 && <span className="inline-flex items-center gap-1 text-vinho"><Flame size={14} />{seq} dias</span>}
+                    </p>
+                  </div>
+                  <div className="mt-1 grid grid-cols-7 gap-1 sm:mt-0 sm:w-88">
                     {dias.map((d) => {
                       const ok = regs.some((r) => r.habit_id === h.id && r.date === d);
+                      const sem = new Intl.DateTimeFormat("pt-BR", { weekday: "short" }).format(new Date(d + "T12:00")).replace(".", "");
                       return (
-                        <td key={d} className="text-center">
-                          <button onClick={() => marcar(h, d)} aria-pressed={ok} aria-label={`${h.name} em ${d}`}
-                                  className={`mx-auto grid size-9 place-items-center rounded-lg border ${ok ? "border-destaque bg-destaque text-sobre" : "border-borda hover:bg-lateral"}`}>
-                            {ok && <Check size={16} strokeWidth={3} />}
-                          </button>
-                        </td>
+                        <button key={d} onClick={() => marcar(h, d)} aria-pressed={ok} aria-label={`${h.name}, ${sem} ${dm(d)}`} className="group flex min-h-16 flex-col items-center gap-1 pt-1">
+                          <span className={`text-center text-[13px] leading-tight ${d === hoje ? "font-semibold text-destaque" : "text-suave"}`}>{sem}{" "}<br className="sm:hidden" />{Number(d.slice(8))}</span>
+                          <span className={`grid size-9 place-items-center rounded-lg border ${ok ? "border-destaque bg-destaque text-sobre" : `${d === hoje ? "border-contorno" : "border-borda"} group-hover:bg-lateral`}`}>
+                            {ok && <Check size={16} strokeWidth={3} />}</span>
+                        </button>
                       );
                     })}
-                    <td className={`px-3 text-right tabular-nums ${feitos >= h.target_per_period ? "text-ok" : "text-suave"}`}>
-                      {feitos}/{h.target_per_period} {FREQ[h.frequency]}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
       {pausados.length > 0 && (
         <p className="text-sm text-suave">Pausados: {pausados.map((h, i) => (
@@ -114,7 +112,7 @@ export function Habitos() {
             </label>
             <div className="flex flex-wrap gap-3">
               <Botao type="submit">Salvar</Botao>
-              <Botao type="button" variante="perigo" onClick={async () => { await tentar(() => apagar("habits", edit.id)); setEdit(null); }}>
+              <Botao type="button" variante="perigo" onClick={async () => { await tentar(() => apagarComVolta("habits", edit.id, "Hábito e histórico apagados")); setEdit(null); }}>
                 <Trash2 size={16} />Apagar com histórico
               </Botao>
             </div>

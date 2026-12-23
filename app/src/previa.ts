@@ -22,7 +22,8 @@ export function semear() {
   const ev = (d: string, hi: string, hf: string, title: string) =>
     ({ id: id(), title, starts_at: new Date(`${d}T${hi}`).toISOString(), ends_at: new Date(`${d}T${hf}`).toISOString(),
        all_day: false, location: null, notes: null, recurrence: null, subject_id: null, project_id: null, created_at: c });
-  semearPrevia("events", [ev(h, "10:00", "12:00", "Exemplo: aula"), ev(somarDias(h, 2), "14:00", "15:00", "Exemplo: reunião"),
+  semearPrevia("events", [{ ...ev(somarDias(h, -14), "16:00", "17:30", "Exemplo: inglês"), recurrence: "FREQ=WEEKLY;BYDAY=TU,TH" },
+                          ev(h, "10:00", "12:00", "Exemplo: aula"), ev(somarDias(h, 2), "14:00", "15:00", "Exemplo: reunião"),
                           ev(somarDias(h, 6), "09:00", "10:00", "Exemplo: monitoria")]);
   const hab = [{ id: id(), name: "Exemplo: ler 20 minutos", frequency: "diaria", target_per_period: 1, active: true, created_at: c },
                { id: id(), name: "Exemplo: academia", frequency: "semanal", target_per_period: 3, active: true, created_at: c }];
@@ -36,10 +37,11 @@ export function semear() {
   ].map((d) => ({ id: id(), kind: "disciplina", code: null, institution: "UFPB", workload_hours: 60, final_grade: null, url: null,
                   legacy_id: null, created_at: c, ...d }));
   semearPrevia("academic_subjects", disc);
+  Object.assign(tarefas[0], { subject_id: disc[1].id }); Object.assign(tarefas[1], { subject_id: disc[0].id });
   semearPrevia("academic_assessments", [
     { title: "1ª prova", grade: 7.5, weight: 1, date: somarDias(h, -20) }, { title: "Trabalho", grade: 9, weight: 1, date: somarDias(h, -6) },
     { title: "2ª prova", grade: null, weight: 2, date: somarDias(h, 5) },
   ].map((a) => ({ id: id(), subject_id: disc[0].id, kind: "prova", max_grade: 10, notes: null, created_at: c, ...a })));
-  semearPrevia("study_sessions", [[0, 90], [1, 45], [0, 60]].map(([i, m], n) => ({ id: id(), subject_id: disc[i].id, project_id: null,
+  semearPrevia("study_sessions", [[0, 90], [1, 45], [0, 60], [1, 120], [0, 75], [0, 90], [1, 60], [0, 150], [0, 45], [1, 180], [0, 90], [0, 60]].map(([i, m], k) => [i, m, k < 3 ? k : k * 4]).map(([i, m, n]) => ({ id: id(), subject_id: disc[i].id, project_id: null,
     started_at: new Date(somarDias(h, -n) + "T12:00").toISOString(), minutes: m, notes: null, created_at: c })));
 }

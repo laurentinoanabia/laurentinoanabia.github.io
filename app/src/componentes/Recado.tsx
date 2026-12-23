@@ -12,7 +12,7 @@ export function Recados() {
   useEffect(() => { mostrar = setD; return () => { mostrar = null; }; }, []);
   useEffect(() => {
     if (!d) return;
-    const t = setTimeout(() => setD(null), d.desfazer ? 7000 : 4000);
+    const t = setTimeout(() => setD(null), d.desfazer ? 10000 : 4000);
     return () => clearTimeout(t);
   }, [d]);
   return (

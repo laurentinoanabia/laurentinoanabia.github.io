@@ -1,3 +1,5 @@
+import { somarDias } from "../../lib/datas";
+import { diaLocal, segundaDaSemana } from "../planejamento/calendario-logica";
 import type { Avaliacao, Disciplina, SessaoEstudo, StatusDisciplina } from "../../lib/tipos";
 
 /** Média só com o que foi lançado: avaliações com nota. Com pesos, ponderada; sem nenhum peso, simples.
@@ -49,4 +51,14 @@ export function disciplinasDoPortfolio(json: { registros: RegistroHub[] }, orige
     status: STATUS_HUB[(r.status ?? "").toLowerCase()] ?? "em_andamento",
     url: r.pagina ? origem + r.pagina : null, legacy_id: r.id,
   }));
+}
+
+/** Minutos de estudo por semana (segunda a domingo, data local), da mais antiga à atual. */
+export function estudoPorSemana(ss: SessaoEstudo[], hoje: string, semanas = 8): { inicio: string; total: number }[] {
+  const r = Array.from({ length: semanas }, (_, i) => ({ inicio: somarDias(segundaDaSemana(hoje), -7 * (semanas - 1 - i)), total: 0 }));
+  for (const s of ss) {
+    const alvo = r.find((x) => x.inicio === segundaDaSemana(diaLocal(s.started_at)));
+    if (alvo) alvo.total += s.minutes;
+  }
+  return r;
 }
