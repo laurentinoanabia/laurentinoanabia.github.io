@@ -6,7 +6,7 @@ import { dataCurta, hojeISO, saudacao, somarDias } from "../../lib/datas";
 import { apagarComVolta } from "../../lib/lixeira";
 import { href } from "../../lib/rotas";
 import { useSessao } from "../../lib/sessao";
-import type { Avaliacao, Disciplina, Etapa, Evento, Habito, Meta, Nota, NotaEtiqueta, Projeto, RegistroHabito, SessaoEstudo, Subtarefa, Tarefa } from "../../lib/tipos";
+import type { Avaliacao, Disciplina, Etapa, Evento, Habito, Lancamento, Limite, Meta, Nota, NotaEtiqueta, Projeto, RegistroHabito, SessaoEstudo, Subtarefa, Tarefa } from "../../lib/tipos";
 import { TIPO_AVALIACAO } from "../../lib/tipos";
 import { Colunas } from "../../componentes/Colunas";
 import { Caixa } from "../../componentes/Comandos";
@@ -19,6 +19,8 @@ import { aberta } from "../planejamento/tarefas-logica";
 import { alternarConclusao } from "../planejamento/acoes";
 import { SeloPrioridade } from "../planejamento/Tarefas";
 import { porHorizonte, prazoDaMeta, progressoMeta } from "../metas/metas-logica";
+import { reais } from "../../lib/dinheiro";
+import { doMes, porCategoria, totais } from "../financas/financas-logica";
 import { caixaDeEntrada } from "../notas/notas-logica";
 import { ORDENAR_PROJETOS, progresso } from "../projetos/projetos-logica";
 import { fmtHoras, minutosPorDisciplina } from "../faculdade/faculdade-logica";
@@ -173,7 +175,9 @@ export function VisaoGeral() {
   const projetos = useTabela<Projeto>("projects");
   const metas = useTabela<Meta>("goals");
   const etapas = useTabela<Etapa>("goal_milestones", "position");
-  const fontes = [tarefas, subs, eventos, habitos, regs, disciplinas, avaliacoes, sessoes, notas, ligacoes, projetos, metas, etapas];
+  const lancamentos = useTabela<Lancamento>("transactions", "date");
+  const limites = useTabela<Limite>("budgets", "month");
+  const fontes = [tarefas, subs, eventos, habitos, regs, disciplinas, avaliacoes, sessoes, notas, ligacoes, projetos, metas, etapas, lancamentos, limites];
   const erro = fontes.find((t) => t.erro)?.erro;
   const carregando = fontes.some((t) => t.carregando);
 
@@ -200,6 +204,8 @@ export function VisaoGeral() {
   const nomeProj = new Map(projetos.itens.map((p) => [p.id, p.title]));
   const andando = projetos.itens.filter((p) => p.status === "em_andamento").sort(ORDENAR_PROJETOS);
   const ativas = porHorizonte(metas.itens).flatMap((g) => g.metas);
+  const mes = hoje.slice(0, 7), noMes = doMes(lancamentos.itens, mes), dinheiro = totais(noMes);
+  const acima = porCategoria(lancamentos.itens, limites.itens, mes).filter((c) => c.limite !== null && c.gasto > c.limite);
   const nome = perfil?.display_name?.split(" ")[0];
 
   const virarTarefa = (i: Nota) => tentar(async () => {
@@ -242,6 +248,18 @@ export function VisaoGeral() {
               );
             })}
           </ul>
+        )}
+      </>
+    ),
+    financas: () => (
+      <>
+        <Cabeca titulo={SECOES.financas}><a className={LINK} href={href("/financas")}>Abrir finanças</a></Cabeca>
+        {noMes.length === 0 ? <Nada>Nenhum lançamento neste mês.</Nada> : (
+          <>
+            <p><span className={`font-serif text-[2.6rem] leading-none ${dinheiro.saldo < 0 ? "text-erro" : ""}`}>{reais(dinheiro.saldo)}</span> <span className="text-sm text-suave">de saldo no mês</span></p>
+            <p className="mt-2 text-[15px] text-suave">Entrou {reais(dinheiro.entrou)}, saiu {reais(dinheiro.saiu)}.</p>
+            {acima.map((c) => <p key={c.categoria} className="mt-1 text-[15px] font-semibold text-erro">{c.categoria}: {reais(c.gasto - c.limite!)} acima do limite</p>)}
+          </>
         )}
       </>
     ),

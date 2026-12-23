@@ -1,5 +1,6 @@
+import { reais } from "./dinheiro";
 import { HORIZONTE, STATUS_META, STATUS_PROJETO } from "./tipos";
-import type { Avaliacao, Disciplina, Evento, Habito, Meta, Nota, Projeto, Tarefa } from "./tipos";
+import type { Avaliacao, Disciplina, Evento, Habito, Lancamento, Meta, Nota, Projeto, Tarefa } from "./tipos";
 
 /* Busca global: procura em tudo o que já está no banco, sem acento e sem diferenciar maiúsculas.
    Cada palavra digitada precisa aparecer em algum campo do registro. */
@@ -13,12 +14,12 @@ export function combina(consulta: string, ...campos: (string | null | undefined)
   return termos.every((t) => texto.includes(t));
 }
 
-export type Tipo = "Tarefa" | "Evento" | "Hábito" | "Disciplina" | "Avaliação" | "Material" | "Projeto" | "Meta" | "Nota" | "Sala de Ações";
+export type Tipo = "Tarefa" | "Evento" | "Hábito" | "Disciplina" | "Avaliação" | "Material" | "Projeto" | "Meta" | "Nota" | "Lançamento" | "Sala de Ações";
 export type Resultado = { tipo: Tipo; id: string; titulo: string; detalhe: string; rota: string };
 
 export type Base = {
   tarefas: Tarefa[]; eventos: Evento[]; habitos: Habito[]; disciplinas: Disciplina[]; avaliacoes: Avaliacao[]; notas: Nota[];
-  projetos?: Projeto[]; metas?: Meta[];
+  projetos?: Projeto[]; metas?: Meta[]; lancamentos?: Lancamento[];
   diaDe: (instante: string) => string;
   /** Empresas e atividades públicas da Sala de Ações (opcional: só quando o arquivo já carregou). */
   sala?: { empresas: { ticker: string; empresa: string; subsetor: string }[]; atividades: { id: string; titulo: string; resumo: string; url: string; area: string }[] };
@@ -42,6 +43,10 @@ export function buscar(q: string, b: Base, limitePorTipo = 6): Resultado[] {
     })),
     b.notas.filter((n) => !n.subject_id && combina(q, n.title, n.body, n.url)).map((n) => ({
       tipo: "Nota" as const, id: n.id, titulo: n.title, rota: `/conhecimento/n/${n.id}`, detalhe: n.body?.slice(0, 90) ?? n.url ?? "",
+    })),
+    (b.lancamentos ?? []).filter((l) => combina(q, l.description, l.category, l.notes)).sort((x, y) => y.date.localeCompare(x.date)).map((l) => ({
+      tipo: "Lançamento" as const, id: l.id, titulo: l.description, rota: `/financas/l/${l.id}`,
+      detalhe: `${l.kind === "receita" ? "Receita" : "Despesa"} de ${reais(l.amount)}, ${fmt(l.date)}`,
     })),
     b.eventos.filter((e) => combina(q, e.title, e.location, e.notes)).map((e) => {
       const dia = b.diaDe(e.starts_at);

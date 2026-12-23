@@ -70,3 +70,9 @@ export const STATUS_META: Record<StatusMeta, string> = { ativa: "Ativa", conclui
 
 export type Etiqueta = { id: string; name: string; created_at: string };
 export type NotaEtiqueta = { note_id: string; tag_id: string; created_at: string };
+
+export type TipoLancamento = "receita" | "despesa";
+/** `date` é o dia do lançamento; `recurrence` preenchida marca o que se repete todo mês. */
+export type Lancamento = { id: string; date: string; description: string; kind: TipoLancamento; amount: number; category: string | null;
+  recurrence: string | null; notes: string | null; created_at: string };
+export type Limite = { id: string; month: string; category: string; amount: number; created_at: string };

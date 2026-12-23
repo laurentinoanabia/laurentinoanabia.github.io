@@ -34,6 +34,13 @@ Na página Hoje, prioridades, hábitos e compromissos são fixos; os outros bloc
   use `apagarOnde`). Caixa de entrada = nota sem disciplina, projeto nem etiqueta. `JanelaNota` abre uma nota de qualquer tela.
 - Projetos e notas com estrela aparecem em Favoritos, na barra lateral e em "Mais".
 
+### Finanças
+
+`modulos/financas/`: `transactions` (um lançamento por linha) e `budgets` (limite por categoria e por mês, `month` = dia 1º).
+Somas em centavos (`lib/dinheiro.ts`). `recurrence` preenchida quer dizer "todo mês": nada é lançado sozinho, o fixo aparece
+em "Fixos a lançar" até ela confirmar, e deixa de aparecer quando o último é desmarcado. Compra parcelada vira um lançamento
+por mês. O saldo é só do mês, sem acumular. Investimentos (`investments`, `investment_transactions`) ainda não têm tela.
+
 ### Apagar, desfazer e repetir
 
 Para apagar algo que ela criou, use `apagarComVolta` (`lib/lixeira.ts`), não `apagar`: ele lê antes o registro e o que
@@ -49,8 +56,8 @@ Configurações) no próprio aparelho e grava no Supabase (`src/lib/meuano.ts`).
 (`legacy_id meuano:agenda:<id>`), faculdade → `academic_subjects`/`academic_assessments`/`knowledge_notes`
 (disciplina já existente, por código ou nome no mesmo semestre, só tem campos vazios completados), hábitos →
 `habits`/`habit_logs`, metas e objetivos do trimestre → `goals`/`goal_milestones` (repetida = mesmo nome no mesmo
-horizonte e trimestre) e notícias da Sala → `investment_notes`. O backup inteiro, como veio, vai para o bucket
-privado `anexos/<user_id>/importacoes/` (com linha em `attachments`): finanças, diário, listas e o Meu
+horizonte e trimestre), lançamentos e limites → `transactions`/`budgets` (no dia 1º, porque lá só havia o mês) e notícias da Sala → `investment_notes`. O backup inteiro, como veio, vai para o bucket
+privado `anexos/<user_id>/importacoes/` (com linha em `attachments`): caixinhas, diário, listas e o Meu
 Treino ficam lá até ganharem módulo. Rodar de novo não duplica nada.
 
 ### Aba Sala de Ações

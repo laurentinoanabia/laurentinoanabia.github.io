@@ -18,7 +18,7 @@ export const MODULOS: Modulo[] = [
   { rota: "/leituras", nome: "Leituras e certificados", area: "Estudos", icone: BookOpen, pronto: false },
   { rota: "/sala", nome: "Sala de Ações", area: "Carreira", icone: ChartCandlestick, pronto: true },
   { rota: "/carreira", nome: "Desenvolvimento profissional", area: "Carreira", icone: Compass, pronto: false },
-  { rota: "/financas", nome: "Finanças", area: "Finanças", icone: Wallet, pronto: false },
+  { rota: "/financas", nome: "Finanças", area: "Finanças", icone: Wallet, pronto: true },
   { rota: "/investimentos", nome: "Investimentos", area: "Finanças", icone: LineChart, pronto: false },
   { rota: "/planejamento/habitos", nome: "Hábitos", area: "Vida pessoal", icone: Sprout, pronto: true },
   { rota: "/metas", nome: "Metas", area: "Vida pessoal", icone: Target, pronto: true },
