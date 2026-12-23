@@ -1,4 +1,5 @@
-import type { Avaliacao, Disciplina, Evento, Habito, Nota, Tarefa } from "./tipos";
+import { HORIZONTE, STATUS_META, STATUS_PROJETO } from "./tipos";
+import type { Avaliacao, Disciplina, Evento, Habito, Meta, Nota, Projeto, Tarefa } from "./tipos";
 
 /* Busca global: procura em tudo o que já está no banco, sem acento e sem diferenciar maiúsculas.
    Cada palavra digitada precisa aparecer em algum campo do registro. */
@@ -12,11 +13,12 @@ export function combina(consulta: string, ...campos: (string | null | undefined)
   return termos.every((t) => texto.includes(t));
 }
 
-export type Tipo = "Tarefa" | "Evento" | "Hábito" | "Disciplina" | "Avaliação" | "Material" | "Sala de Ações";
+export type Tipo = "Tarefa" | "Evento" | "Hábito" | "Disciplina" | "Avaliação" | "Material" | "Projeto" | "Meta" | "Nota" | "Sala de Ações";
 export type Resultado = { tipo: Tipo; id: string; titulo: string; detalhe: string; rota: string };
 
 export type Base = {
   tarefas: Tarefa[]; eventos: Evento[]; habitos: Habito[]; disciplinas: Disciplina[]; avaliacoes: Avaliacao[]; notas: Nota[];
+  projetos?: Projeto[]; metas?: Meta[];
   diaDe: (instante: string) => string;
   /** Empresas e atividades públicas da Sala de Ações (opcional: só quando o arquivo já carregou). */
   sala?: { empresas: { ticker: string; empresa: string; subsetor: string }[]; atividades: { id: string; titulo: string; resumo: string; url: string; area: string }[] };
@@ -31,6 +33,15 @@ export function buscar(q: string, b: Base, limitePorTipo = 6): Resultado[] {
       tipo: "Tarefa" as const, id: t.id, titulo: t.title, rota: `/planejamento/t/${t.id}`,
       detalhe: [t.status === "concluida" ? "Concluída" : t.status === "cancelada" ? "Cancelada" : "Aberta",
                 t.due_date ? `prazo ${fmt(t.due_date)}` : ""].filter(Boolean).join(", "),
+    })),
+    (b.projetos ?? []).filter((p) => combina(q, p.title, p.summary)).map((p) => ({
+      tipo: "Projeto" as const, id: p.id, titulo: p.title, rota: `/projetos/p/${p.id}`, detalhe: STATUS_PROJETO[p.status],
+    })),
+    (b.metas ?? []).filter((m) => combina(q, m.title, m.description)).map((m) => ({
+      tipo: "Meta" as const, id: m.id, titulo: m.title, rota: `/metas/m/${m.id}`, detalhe: `${HORIZONTE[m.horizon]}, ${STATUS_META[m.status].toLowerCase()}`,
+    })),
+    b.notas.filter((n) => !n.subject_id && combina(q, n.title, n.body, n.url)).map((n) => ({
+      tipo: "Nota" as const, id: n.id, titulo: n.title, rota: `/conhecimento/n/${n.id}`, detalhe: n.body?.slice(0, 90) ?? n.url ?? "",
     })),
     b.eventos.filter((e) => combina(q, e.title, e.location, e.notes)).map((e) => {
       const dia = b.diaDe(e.starts_at);

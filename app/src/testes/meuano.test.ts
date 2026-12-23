@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { executar, lerBackup, planejar, resumo, type BackupMeuAno, type Existentes } from "../lib/meuano";
 
-const vazio: Existentes = { disciplinas: [], avaliacoes: [], eventos: [], habitos: [], registros: [], notas: [], empresas: [], notasEmpresa: [] };
+const vazio: Existentes = { disciplinas: [], avaliacoes: [], eventos: [], habitos: [], registros: [], notas: [], empresas: [], notasEmpresa: [], metas: [] };
 
 const backup: BackupMeuAno = {
   versao: 1,
@@ -25,7 +25,10 @@ const backup: BackupMeuAno = {
             { id: "h2", nome: "Água", metaSemanal: 7, registros: {} }],
   acoes: { empresas: [{ ticker: "SBSP3", empresa: "Sabesp", subsetor: "Saneamento" }],
            noticias: [{ id: "n1", ticker: "SBSP3", data: "2026-12-10", texto: "JCP anunciado", link: "https://ri.exemplo" }, { id: "n2", ticker: "", data: "2026-12-11", texto: "Notícia do setor" }] },
-  metas: [{}, {}], diario: [{}], financas: { lancamentos: [{}, {}, {}], caixinhas: [], limites: {} },
+  metas: [{ id: "m1", titulo: "Guardar dinheiro", tipo: "numerica", atual: 1.5, alvo: 3, unidade: "mil", prazo: "2027-12-31" },
+          { id: "m2", titulo: "Curso", tipo: "etapas", etapas: [{ texto: "Módulo 1", feito: true }, { texto: "", feito: true }, { texto: "Módulo 2" }] },
+          { id: "m3", titulo: "Viajar", tipo: "simples", concluida: true }, {}],
+  objetivos: [{ id: "o1", trimestre: 2, titulo: "Metade do curso", metaId: "m2", feito: false }, { titulo: "sem trimestre" }], diario: [{}], financas: { lancamentos: [{}, {}, {}], caixinhas: [], limites: {} },
 };
 
 describe("importar Meu Ano", () => {
@@ -38,7 +41,7 @@ describe("importar Meu Ano", () => {
 
   it("monta o plano sem inventar nada", () => {
     const p = planejar(backup, vazio);
-    expect(resumo(p)).toEqual({ disciplinas: 3, disciplinasCompletadas: 0, avaliacoes: 2, materiais: 2, eventos: 2, habitos: 2, registrosHabito: 2, notasSala: 2 });
+    expect(resumo(p)).toEqual({ disciplinas: 3, disciplinasCompletadas: 0, avaliacoes: 2, materiais: 2, eventos: 2, habitos: 2, registrosHabito: 2, notasSala: 2, metas: 4 });
     const [antiga, atual, trancada] = p.disciplinas.map((d) => d.criar!);
     expect(antiga).toMatchObject({ semester: "2026.1", status: "concluida", final_grade: null, professor: null });
     expect(atual).toMatchObject({ semester: "2026.2", status: "em_andamento", schedule: "Qua 08:00–10:00", workload_hours: 60, institution: "UFPB" });
@@ -59,7 +62,18 @@ describe("importar Meu Ano", () => {
     expect(p.habitos[1].criar).toMatchObject({ frequency: "diaria", target_per_period: 1 });
     expect(p.empresas).toEqual([{ ticker: "SBSP3", existenteId: null, criar: { ticker: "SBSP3", name: "Sabesp", sector: "Setor Básico", subsector: "Saneamento" } }]);
     expect(p.notasEmpresa.map((n) => n.ticker)).toEqual(["SBSP3", null]);
-    expect(p.soArquivo).toEqual([{ secao: "Metas", itens: 2 }, { secao: "Finanças (lançamentos)", itens: 3 }, { secao: "Diário", itens: 1 }]);
+    expect(p.soArquivo).toEqual([{ secao: "Finanças (lançamentos)", itens: 3 }, { secao: "Diário", itens: 1 }]);
+  });
+
+  it("leva metas com etapas e objetivos do trimestre, sem repetir", () => {
+    const m = planejar(backup, vazio).metas;
+    expect(m.map((x) => [x.campos.title, x.campos.horizon, x.campos.status, x.campos.period_start, x.campos.period_end])).toEqual([
+      ["Guardar dinheiro", "anual", "ativa", null, "2027-12-31"], ["Curso", "anual", "ativa", null, null],
+      ["Viajar", "anual", "concluida", null, null], ["Metade do curso", "trimestral", "ativa", "2027-04-01", "2027-06-30"]]);
+    expect(m[0].campos.description).toBe("No Meu Ano: 1,5 de 3 mil");
+    expect(m[1].etapas).toEqual([{ title: "Módulo 1", done: true, position: 0 }, { title: "Módulo 2", done: false, position: 1 }]);
+    expect(m[3].campos.description).toBe("Parte da meta: Curso");
+    expect(planejar(backup, { ...vazio, metas: m.map((x) => x.campos as never) }).metas).toEqual([]);
   });
 
   it("usa a disciplina que já existe (do portfólio) e só completa campos vazios", () => {
@@ -80,11 +94,12 @@ describe("importar Meu Ano", () => {
     expect(banco.academic_assessments.every((a) => a.subject_id === "academic_subjects-2")).toBe(true);
     expect(banco.habit_logs.map((r) => r.habit_id)).toEqual(["habits-1", "habits-1"]);
     expect(banco.investment_notes.map((n) => n.company_id)).toEqual(["companies-1", null]);
+    expect(banco.goal_milestones.map((e) => e.goal_id)).toEqual(["goals-2", "goals-2"]);
 
     const ex: Existentes = {
       disciplinas: banco.academic_subjects as never, avaliacoes: banco.academic_assessments as never, eventos: banco.events as never,
       habitos: banco.habits as never, registros: banco.habit_logs as never, notas: banco.knowledge_notes as never,
-      empresas: banco.companies as never, notasEmpresa: banco.investment_notes as never,
+      empresas: banco.companies as never, notasEmpresa: banco.investment_notes as never, metas: banco.goals as never,
     };
     const r = resumo(planejar(backup, ex));
     expect(Object.values(r).every((v) => v === 0)).toBe(true);

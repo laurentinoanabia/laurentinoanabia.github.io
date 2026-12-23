@@ -42,11 +42,11 @@ export async function criar<T>(tabela: string, campos: Record<string, unknown>):
 }
 
 /** Linhas completas de uma tabela em que `coluna` vale `valor`. */
-export async function lerOnde<T>(tabela: string, coluna: string, valor: string): Promise<T[]> {
+export async function lerOnde<T>(tabela: string, coluna: string, valor: string, ordem = "id"): Promise<T[]> {
   if (__PREVIA__ && !supabase) return (memoria[tabela] ?? []).filter((x) => x[coluna] === valor).map((x) => ({ ...x })) as T[];
   const todas: T[] = [];
   for (let de = 0; ; de += 1000) {
-    const { data, error } = await supabase!.from(tabela).select("*").eq(coluna, valor).order("id").range(de, de + 999);
+    const { data, error } = await supabase!.from(tabela).select("*").eq(coluna, valor).order(ordem).range(de, de + 999);
     if (error) throw new Error(error.message);
     todas.push(...(data as T[]));
     if (data.length < 1000) return todas;
@@ -80,6 +80,18 @@ export async function apagar(tabela: string, id: string): Promise<void> {
     avisar(tabela); return;
   }
   const { error } = await supabase!.from(tabela).delete().eq("id", id);
+  if (error) throw new Error(error.message);
+  avisar(tabela);
+}
+
+/** Apaga pelas colunas dadas: para a ligação nota-etiqueta, que não tem `id`. */
+export async function apagarOnde(tabela: string, filtro: Record<string, string>): Promise<void> {
+  if (!Object.keys(filtro).length) throw new Error("Filtro vazio.");
+  if (__PREVIA__ && !supabase) {
+    memoria[tabela] = (memoria[tabela] ?? []).filter((x) => !Object.entries(filtro).every(([c, v]) => x[c] === v));
+    avisar(tabela); return;
+  }
+  const { error } = await supabase!.from(tabela).delete().match(filtro);
   if (error) throw new Error(error.message);
   avisar(tabela);
 }

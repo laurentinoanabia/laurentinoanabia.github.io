@@ -3,14 +3,15 @@ import { Trash2, X } from "lucide-react";
 import { atualizar, criar } from "../../lib/dados";
 import { apagarComVolta } from "../../lib/lixeira";
 import { soltarDia } from "../../lib/recorrencia";
-import { PRIORIDADE, STATUS, type Disciplina, type Prioridade, type Status, type Subtarefa, type Tarefa } from "../../lib/tipos";
+import { PRIORIDADE, STATUS, type Disciplina, type Prioridade, type Projeto, type Status, type Subtarefa, type Tarefa } from "../../lib/tipos";
 import { Aviso, Botao, Campo } from "../../componentes/ui";
 import { CampoRepeticao, Painel, Selecao, Texto } from "../../componentes/campos";
 import { concluir } from "./acoes";
+import { projetoAberto } from "../projetos/projetos-logica";
 import { aberta } from "./tarefas-logica";
 
-export function DetalheTarefa({ tarefa, subtarefas, todas, disciplinas, aoFechar, aoApagar }:
-  { tarefa: Tarefa; subtarefas: Subtarefa[]; todas: Tarefa[]; disciplinas: Disciplina[]; aoFechar: () => void; aoApagar: () => void }) {
+export function DetalheTarefa({ tarefa, subtarefas, todas, disciplinas, projetos, aoFechar, aoApagar }:
+  { tarefa: Tarefa; subtarefas: Subtarefa[]; todas: Tarefa[]; disciplinas: Disciplina[]; projetos: Projeto[]; aoFechar: () => void; aoApagar: () => void }) {
   const [f, setF] = useState(tarefa);
   const [nova, setNova] = useState("");
   const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
@@ -25,7 +26,7 @@ export function DetalheTarefa({ tarefa, subtarefas, todas, disciplinas, aoFechar
     if (!f.title.trim()) { setMsg({ tipo: "erro", texto: "A tarefa precisa de um título." }); return; }
     const prazo = f.due_date || null;
     const campos = {
-      title: f.title.trim(), description: f.description?.trim() || null, status: f.status, priority: f.priority, subject_id: f.subject_id || null,
+      title: f.title.trim(), description: f.description?.trim() || null, status: f.status, priority: f.priority, subject_id: f.subject_id || null, project_id: f.project_id || null,
       due_date: prazo, due_time: f.due_time || null, recurrence: (prazo === tarefa.due_date ? f.recurrence : soltarDia(f.recurrence)) || null,
     };
     await tentar(() => (f.status === "concluida" && aberta(tarefa)
@@ -58,6 +59,12 @@ export function DetalheTarefa({ tarefa, subtarefas, todas, disciplinas, aoFechar
           <Selecao rotulo="Disciplina" value={f.subject_id ?? ""} onChange={(e) => setF({ ...f, subject_id: e.target.value || null })}>
             <option value="">Sem disciplina</option>
             {disciplinas.filter((d) => d.status !== "concluida" || d.id === f.subject_id).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </Selecao>
+        )}
+        {projetos.length > 0 && (
+          <Selecao rotulo="Projeto" value={f.project_id ?? ""} onChange={(e) => setF({ ...f, project_id: e.target.value || null })}>
+            <option value="">Sem projeto</option>
+            {projetos.filter((p) => projetoAberto(p) || p.id === f.project_id).map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
           </Selecao>
         )}
         <CampoRepeticao regra={f.recurrence} data={f.due_date} aoMudar={(recurrence) => setF({ ...f, recurrence })} />

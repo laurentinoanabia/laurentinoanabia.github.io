@@ -12,13 +12,14 @@ type Analise =
   | { tipo: "treino"; texto: string };
 
 async function lerExistentes(): Promise<Existentes> {
-  const [disciplinas, avaliacoes, eventos, habitos, registros, notas, empresas, notasEmpresa] = await Promise.all([
+  const [disciplinas, avaliacoes, eventos, habitos, registros, notas, empresas, notasEmpresa, metas] = await Promise.all([
     listar<Existentes["disciplinas"][number]>("academic_subjects"), listar<Existentes["avaliacoes"][number]>("academic_assessments"),
     listar<Existentes["eventos"][number]>("events"), listar<Existentes["habitos"][number]>("habits"),
     listar<Existentes["registros"][number]>("habit_logs"), listar<Existentes["notas"][number]>("knowledge_notes"),
     listar<Existentes["empresas"][number]>("companies"), listar<Existentes["notasEmpresa"][number]>("investment_notes"),
+    listar<Existentes["metas"][number]>("goals"),
   ]);
-  return { disciplinas, avaliacoes, eventos, habitos, registros, notas, empresas, notasEmpresa };
+  return { disciplinas, avaliacoes, eventos, habitos, registros, notas, empresas, notasEmpresa, metas };
 }
 
 /** Guarda o backup inteiro, como veio, no arquivo privado (bucket "anexos", pasta da dona). */
@@ -63,7 +64,7 @@ export function ImportarMeuAno() {
         const r = resumo(analise.plano);
         log.push(`${r.disciplinas} disciplinas novas e ${r.disciplinasCompletadas} completadas, ${r.avaliacoes} avaliações, ${r.materiais} materiais e anotações.`,
                  `${r.eventos} compromissos na agenda.`, `${r.habitos} hábitos novos e ${r.registrosHabito} dias marcados.`,
-                 `${r.notasSala} notícias da Sala de Ações como anotações.`);
+                 `${r.notasSala} notícias da Sala de Ações como anotações.`, `${r.metas} metas e objetivos.`);
         // Atualiza o plano: rodar de novo agora não deve criar nada.
         setAnalise({ ...analise, plano: planejar(analise.dados, await lerExistentes()) });
       }
@@ -114,6 +115,7 @@ export function ImportarMeuAno() {
                 <li>Materiais e anotações de disciplina: <b>{r.materiais}</b></li>
                 <li>Compromissos da agenda: <b>{r.eventos}</b></li>
                 <li>Hábitos novos: <b>{r.habitos}</b>, dias marcados: <b>{r.registrosHabito}</b></li>
+                <li>Metas e objetivos do trimestre: <b>{r.metas}</b></li>
                 <li>Notícias da Sala de Ações: <b>{r.notasSala}</b></li>
               </ul>
             )}

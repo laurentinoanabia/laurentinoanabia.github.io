@@ -24,6 +24,16 @@ Na página Hoje, prioridades, hábitos e compromissos são fixos; os outros bloc
 (`modulos/visao/visao-logica.ts`) e o conteúdo em `VisaoGeral.tsx`. "Ideia" na captura vira uma nota solta em
 `knowledge_notes` (sem disciplina nem projeto), que aparece na caixa de entrada.
 
+### Projetos, metas e notas
+
+- **Projetos** (`modulos/projetos/`): tarefas ligadas por `tasks.project_id` (a tabela `project_tasks` existe, mas não é
+  usada). O progresso é concluídas sobre as não canceladas; sem tarefas, não há percentual. Apagar o projeto solta as
+  tarefas e notas, não as apaga.
+- **Metas** (`modulos/metas/`): `goals` + `goal_milestones`. O progresso é o das etapas; o horizonte sugere o período.
+- **Notas** (`modulos/notas/`): `knowledge_notes`, com etiquetas em `knowledge_tags`/`knowledge_note_tags` (esta sem `id`:
+  use `apagarOnde`). Caixa de entrada = nota sem disciplina, projeto nem etiqueta. `JanelaNota` abre uma nota de qualquer tela.
+- Projetos e notas com estrela aparecem em Favoritos, na barra lateral e em "Mais".
+
 ### Apagar, desfazer e repetir
 
 Para apagar algo que ela criou, use `apagarComVolta` (`lib/lixeira.ts`), não `apagar`: ele lê antes o registro e o que
@@ -38,8 +48,9 @@ Configurações › Importar do Meu Ano: lê o backup do app antigo (JSON do loc
 Configurações) no próprio aparelho e grava no Supabase (`src/lib/meuano.ts`). Entram agenda → `events`
 (`legacy_id meuano:agenda:<id>`), faculdade → `academic_subjects`/`academic_assessments`/`knowledge_notes`
 (disciplina já existente, por código ou nome no mesmo semestre, só tem campos vazios completados), hábitos →
-`habits`/`habit_logs` e notícias da Sala → `investment_notes`. O backup inteiro, como veio, vai para o bucket
-privado `anexos/<user_id>/importacoes/` (com linha em `attachments`): metas, finanças, diário, listas e o Meu
+`habits`/`habit_logs`, metas e objetivos do trimestre → `goals`/`goal_milestones` (repetida = mesmo nome no mesmo
+horizonte e trimestre) e notícias da Sala → `investment_notes`. O backup inteiro, como veio, vai para o bucket
+privado `anexos/<user_id>/importacoes/` (com linha em `attachments`): finanças, diário, listas e o Meu
 Treino ficam lá até ganharem módulo. Rodar de novo não duplica nada.
 
 ### Aba Sala de Ações

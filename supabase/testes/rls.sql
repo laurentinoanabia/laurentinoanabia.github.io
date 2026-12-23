@@ -52,6 +52,29 @@ begin
   end if;
 end $$;
 
+-- 2c. Projeto: apagar solta a tarefa e a nota (não apaga). Nota: apagar leva as etiquetas e "Desfazer" devolve.
+do $$
+declare p uuid; t uuid; n public.knowledge_notes; e uuid; l public.knowledge_note_tags;
+begin
+  insert into public.projects (title) values ('Projeto de teste') returning id into p;
+  insert into public.tasks (title, project_id) values ('Do projeto', p) returning id into t;
+  insert into public.knowledge_notes (title, project_id) values ('Nota do projeto', p) returning * into n;
+  insert into public.knowledge_tags (name) values ('etiqueta de teste') returning id into e;
+  insert into public.knowledge_note_tags (note_id, tag_id) values (n.id, e) returning * into l;
+  delete from public.projects where id = p;
+  if (select count(*) from public.tasks where id = t and project_id is null) <> 1
+     or (select count(*) from public.knowledge_notes where id = n.id and project_id is null) <> 1 then
+    raise exception 'FALHA: apagar o projeto não soltou a tarefa e a nota';
+  end if;
+  select * into n from public.knowledge_notes where id = n.id;
+  delete from public.knowledge_notes where id = n.id;
+  if exists (select 1 from public.knowledge_note_tags where note_id = n.id) then raise exception 'FALHA: etiqueta ficou órfã'; end if;
+  insert into public.knowledge_notes select n.*;
+  insert into public.knowledge_note_tags select l.*;
+  if (select count(*) from public.knowledge_note_tags where note_id = n.id and tag_id = e) <> 1 then raise exception 'FALHA: desfazer não devolveu a etiqueta'; end if;
+  delete from public.knowledge_notes where id = n.id; delete from public.knowledge_tags where id = e; delete from public.tasks where id = t;
+end $$;
+
 -- 3. Indicador sem fonte é recusado.
 do $$ begin
   begin
