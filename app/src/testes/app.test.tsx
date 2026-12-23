@@ -2,7 +2,7 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { dataPorExtenso, saudacao } from "../lib/datas";
-import { MODULOS, TABELAS } from "../lib/modulos";
+import { areasProntas, moduloAtivo, MODULOS, TABELAS } from "../lib/modulos";
 import { aplicarTema, temaSalvo } from "../lib/tema";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -37,10 +37,18 @@ describe("tema", () => {
 });
 
 describe("módulos e banco", () => {
-  it("segue a ordem do briefing (mais a Sala de Ações)", () => {
-    // Ordem do briefing, com a aba Sala de Ações (pedida em 16/12/2026) depois de Faculdade.
-    expect(MODULOS.map((m) => m.nome)).toEqual(["Visão geral", "Planejamento", "Faculdade e estudos", "Sala de Ações", "Projetos",
-      "Investimentos", "Central de conhecimento", "Vida financeira", "Explorar", "Metas", "Configurações"]);
+  it("mostra só módulos prontos, agrupados por área", () => {
+    expect(areasProntas().map((a) => [a.area, a.modulos.map((m) => m.nome)])).toEqual([
+      ["", ["Hoje"]], ["Organização", ["Tarefas", "Calendário"]], ["Estudos", ["Faculdade"]],
+      ["Carreira", ["Sala de Ações"]], ["Vida pessoal", ["Hábitos"]]]);
+    expect(new Set(MODULOS.map((m) => m.rota)).size).toBe(MODULOS.length);
+  });
+  it("acende só o item mais específico da navegação", () => {
+    expect(moduloAtivo("/")).toBe("/");
+    expect(moduloAtivo("/planejamento/t/abc")).toBe("/planejamento");
+    expect(moduloAtivo("/planejamento/calendario/2026-12-23")).toBe("/planejamento/calendario");
+    expect(moduloAtivo("/faculdade/estudo")).toBe("/faculdade");
+    expect(moduloAtivo("/nao-existe")).toBeNull();
   });
   it("a exportação cobre exatamente as tabelas protegidas da migração", () => {
     const sql = readFileSync(resolve(process.cwd(), "../supabase/migrations/20261216000000_fundacao.sql"), "utf8");

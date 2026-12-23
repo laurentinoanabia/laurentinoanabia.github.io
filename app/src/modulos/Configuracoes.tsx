@@ -5,6 +5,7 @@ import { useSessao } from "../lib/sessao";
 import { supabase } from "../lib/supabase";
 import type { Tema } from "../lib/tema";
 import { Aviso, Botao, Campo, Cartao } from "../componentes/ui";
+import { EstadoApp } from "./EstadoApp";
 import { ImportarMeuAno } from "./ImportarMeuAno";
 
 const TEMAS: { valor: Tema; nome: string; icone: typeof Sun }[] = [
@@ -53,7 +54,7 @@ function Aparencia() {
         {TEMAS.map((t) => (
           <button key={t.valor} role="radio" aria-checked={tema === t.valor} onClick={() => mudarTema(t.valor)}
                   className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-lg border text-sm transition ${
-                    tema === t.valor ? "border-azul bg-azul/10 font-medium text-azul" : "border-borda hover:bg-lateral"}`}>
+                    tema === t.valor ? "border-destaque bg-rose font-semibold text-sobre-rose" : "border-borda hover:bg-lateral"}`}>
             <t.icone size={20} />{t.nome}
           </button>
         ))}
@@ -123,8 +124,8 @@ function Sobre() {
     <Cartao titulo="Sobre">
       <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
         <dt className="text-suave">Versão</dt><dd>{__VERSAO__}</dd>
-        <dt className="text-suave">Portfólio público</dt><dd><a className="text-azul hover:underline" href="/portfolio/">/portfolio/</a></dd>
-        <dt className="text-suave">Sala de Ações</dt><dd><a className="text-azul hover:underline" href="/Sala_de_acoes/">/Sala_de_acoes/</a></dd>
+        <dt className="text-suave">Portfólio público</dt><dd><a className="text-destaque hover:underline" href="/portfolio/">/portfolio/</a></dd>
+        <dt className="text-suave">Sala de Ações</dt><dd><a className="text-destaque hover:underline" href="/Sala_de_acoes/">/Sala_de_acoes/</a></dd>
       </dl>
     </Cartao>
   );
@@ -133,10 +134,10 @@ function Sobre() {
 export function Configuracoes() {
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-semibold tracking-tight">Configurações</h1>
+      <h1 className="titulo">Configurações</h1>
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-5"><Perfil /><Seguranca /></div>
-        <div className="space-y-5"><Aparencia /><Exportar /><Sobre /></div>
+        <div className="space-y-5"><Aparencia /><Exportar /><EstadoApp /><Sobre /></div>
       </div>
       <ImportarMeuAno />
     </div>

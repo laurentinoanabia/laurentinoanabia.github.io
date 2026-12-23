@@ -1,25 +1,43 @@
 import {
-  LayoutDashboard, CalendarCheck, ChartCandlestick, GraduationCap, FolderKanban, LineChart, BookOpen, Wallet, Compass, Target,
-  Settings, type LucideIcon,
+  BookOpen, CalendarDays, ChartCandlestick, Compass, FolderKanban, GraduationCap, LineChart, ListTodo, NotebookPen, Settings,
+  Sprout, Sun, Target, Wallet, type LucideIcon,
 } from "lucide-react";
 
-export type Modulo = { rota: string; nome: string; icone: LucideIcon; pronto: boolean };
+export type Area = "" | "Organização" | "Estudos" | "Carreira" | "Finanças" | "Vida pessoal" | "Sistema";
+export type Modulo = { rota: string; nome: string; area: Area; icone: LucideIcon; pronto: boolean };
 
-/* Ordem do briefing. `pronto` só vira true quando o módulo funciona de verdade, com dados no banco:
-   a barra lateral não mostra módulo que ainda não existe. */
+/* Navegação por área da vida (redesign de 23/12/2026). `pronto` só vira true quando a tela funciona de verdade,
+   com dados no banco: a barra lateral não mostra módulo que ainda não existe. As rotas antigas foram mantidas. */
 export const MODULOS: Modulo[] = [
-  { rota: "/", nome: "Visão geral", icone: LayoutDashboard, pronto: true },
-  { rota: "/planejamento", nome: "Planejamento", icone: CalendarCheck, pronto: true },
-  { rota: "/faculdade", nome: "Faculdade e estudos", icone: GraduationCap, pronto: true },
-  { rota: "/sala", nome: "Sala de Ações", icone: ChartCandlestick, pronto: true },
-  { rota: "/projetos", nome: "Projetos", icone: FolderKanban, pronto: false },
-  { rota: "/investimentos", nome: "Investimentos", icone: LineChart, pronto: false },
-  { rota: "/conhecimento", nome: "Central de conhecimento", icone: BookOpen, pronto: false },
-  { rota: "/financas", nome: "Vida financeira", icone: Wallet, pronto: false },
-  { rota: "/explorar", nome: "Explorar", icone: Compass, pronto: false },
-  { rota: "/metas", nome: "Metas", icone: Target, pronto: false },
-  { rota: "/configuracoes", nome: "Configurações", icone: Settings, pronto: true },
+  { rota: "/", nome: "Hoje", area: "", icone: Sun, pronto: true },
+  { rota: "/planejamento", nome: "Tarefas", area: "Organização", icone: ListTodo, pronto: true },
+  { rota: "/planejamento/calendario", nome: "Calendário", area: "Organização", icone: CalendarDays, pronto: true },
+  { rota: "/projetos", nome: "Projetos", area: "Organização", icone: FolderKanban, pronto: false },
+  { rota: "/conhecimento", nome: "Notas", area: "Organização", icone: NotebookPen, pronto: false },
+  { rota: "/faculdade", nome: "Faculdade", area: "Estudos", icone: GraduationCap, pronto: true },
+  { rota: "/leituras", nome: "Leituras e certificados", area: "Estudos", icone: BookOpen, pronto: false },
+  { rota: "/sala", nome: "Sala de Ações", area: "Carreira", icone: ChartCandlestick, pronto: true },
+  { rota: "/carreira", nome: "Desenvolvimento profissional", area: "Carreira", icone: Compass, pronto: false },
+  { rota: "/financas", nome: "Finanças", area: "Finanças", icone: Wallet, pronto: false },
+  { rota: "/investimentos", nome: "Investimentos", area: "Finanças", icone: LineChart, pronto: false },
+  { rota: "/planejamento/habitos", nome: "Hábitos", area: "Vida pessoal", icone: Sprout, pronto: true },
+  { rota: "/metas", nome: "Metas", area: "Vida pessoal", icone: Target, pronto: false },
+  { rota: "/configuracoes", nome: "Configurações", area: "Sistema", icone: Settings, pronto: true },
 ];
+
+const PRONTOS = MODULOS.filter((m) => m.pronto);
+
+/** Áreas com ao menos um módulo pronto, na ordem da navegação ("Sistema" fica no rodapé). */
+export function areasProntas(): { area: Area; modulos: Modulo[] }[] {
+  const areas = [...new Set(PRONTOS.map((m) => m.area))].filter((a) => a !== "Sistema");
+  return areas.map((area) => ({ area, modulos: PRONTOS.filter((m) => m.area === area) }));
+}
+
+/** Rota do módulo ativo: a mais específica que contém o endereço atual (só um item fica aceso). */
+export function moduloAtivo(atual: string): string | null {
+  const c = PRONTOS.filter((m) => atual === m.rota || (m.rota !== "/" && atual.startsWith(m.rota + "/")));
+  return c.sort((a, b) => b.rota.length - a.rota.length)[0]?.rota ?? null;
+}
 
 /** Tabelas do usuário, na ordem em que a exportação as grava. */
 export const TABELAS = [

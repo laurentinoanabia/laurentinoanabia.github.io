@@ -1,6 +1,7 @@
 import type { ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { useCamada } from "../lib/foco";
 
-const base = "block min-h-11 w-full rounded-lg border border-borda bg-fundo px-3 text-[15px] outline-none focus:border-azul focus:ring-2 focus:ring-azul/20";
+const base = "block min-h-11 w-full rounded-lg border border-borda bg-fundo px-3 text-[15px] outline-none focus:border-destaque focus:ring-2 focus:ring-destaque/20";
 
 export function Selecao({ rotulo, children, ...p }: SelectHTMLAttributes<HTMLSelectElement> & { rotulo: string; children: ReactNode }) {
   return (
@@ -26,7 +27,7 @@ export function Abas({ abas, atual }: { abas: { rota: string; nome: string }[]; 
       {abas.map((a) => (
         <a key={a.rota} href={"#" + a.rota} aria-current={a.rota === atual ? "page" : undefined}
            className={`-mb-px min-h-11 shrink-0 border-b-2 px-3 pt-3 text-[15px] ${a.rota === atual
-             ? "border-azul font-medium text-texto" : "border-transparent text-suave hover:text-texto"}`}>{a.nome}</a>
+             ? "border-destaque font-medium text-texto" : "border-transparent text-suave hover:text-texto"}`}>{a.nome}</a>
       ))}
     </nav>
   );
@@ -38,13 +39,13 @@ export function Vazio({ children }: { children: ReactNode }) {
 
 /** Painel lateral (computador) ou tela cheia (celular) para editar um registro. */
 export function Painel({ titulo, aoFechar, children }: { titulo: string; aoFechar: () => void; children: ReactNode }) {
+  const ref = useCamada<HTMLDivElement>(aoFechar);
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={titulo}
-         onKeyDown={(e) => { if (e.key === "Escape") aoFechar(); }}>
-      <button aria-label="Fechar" className="absolute inset-0 bg-black/30" onClick={aoFechar} />
-      <div className="absolute inset-y-0 right-0 flex w-full max-w-lg flex-col border-l border-borda bg-cartao shadow-2xl">
-        <div className="flex h-14 shrink-0 items-center justify-between border-b border-borda px-5">
-          <h2 className="font-semibold">{titulo}</h2>
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={titulo}>
+      <button aria-label="Fechar" tabIndex={-1} className="absolute inset-0 bg-[rgb(40_20_30/0.45)]" onClick={aoFechar} />
+      <div ref={ref} className="surgir absolute inset-y-0 right-0 flex w-full max-w-lg flex-col border-l border-borda bg-cartao pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-borda px-5">
+          <h2 className="secao min-w-0 truncate">{titulo}</h2>
           <button onClick={aoFechar} className="min-h-11 rounded-lg px-3 text-sm text-suave hover:bg-lateral">Fechar</button>
         </div>
         <div className="flex-1 overflow-y-auto p-5">{children}</div>

@@ -3,29 +3,42 @@ import { Check, Repeat, ListChecks, Plus } from "lucide-react";
 import { apagar, atualizar, criar, useTabela } from "../../lib/dados";
 import { dataCurta, hojeISO } from "../../lib/datas";
 import { PRIORIDADE, type Prioridade, type Subtarefa, type Tarefa } from "../../lib/tipos";
+import { recado } from "../../componentes/Recado";
 import { Aviso, Botao } from "../../componentes/ui";
 import { Vazio } from "../../componentes/campos";
 import { DetalheTarefa } from "./DetalheTarefa";
 import { aberta, agrupar, filtrar, FILTROS, proximaOcorrencia, type Filtro } from "./tarefas-logica";
 
 const COR_PRIORIDADE: Record<Prioridade, string> = {
-  urgente: "bg-erro/15 text-erro", alta: "bg-violeta/15 text-violeta", media: "bg-azul/10 text-azul", baixa: "bg-lateral text-suave",
+  urgente: "bg-destaque text-sobre", alta: "bg-rose text-sobre-rose", media: "ring-1 ring-inset ring-borda text-suave", baixa: "text-suave",
 };
+export function SeloPrioridade({ p }: { p: Prioridade }) {
+  return <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${COR_PRIORIDADE[p]}`}>{PRIORIDADE[p]}</span>;
+}
 
-/** Concluir (ou reabrir) uma tarefa; se ela repete, cria a próxima com as subtarefas desmarcadas. */
+/** Concluir (ou reabrir) uma tarefa; se ela repete, cria a próxima com as subtarefas desmarcadas.
+    Mostra o recado com "Desfazer", que devolve a tarefa como estava e apaga a próxima ocorrência criada. */
 export async function alternarConclusao(t: Tarefa, subs: Subtarefa[]) {
-  if (aberta(t)) {
-    await atualizar("tasks", t.id, { status: "concluida", completed_at: new Date().toISOString() });
-    const prox = proximaOcorrencia(t);
-    if (prox) {
-      const nova = await criar<Tarefa>("tasks", prox);
-      for (const s of subs.filter((s) => s.task_id === t.id)) {
-        await criar("subtasks", { task_id: nova.id, title: s.title, position: s.position });
-      }
-    }
-  } else {
+  const antes = { status: t.status, completed_at: t.completed_at }; // guardado agora: `t` pode mudar depois
+  const voltar = () => atualizar("tasks", t.id, antes);
+  if (!aberta(t)) {
     await atualizar("tasks", t.id, { status: "nao_iniciada", completed_at: null });
+    recado("Tarefa reaberta", voltar);
+    return;
   }
+  await atualizar("tasks", t.id, { status: "concluida", completed_at: new Date().toISOString() });
+  const prox = proximaOcorrencia(t);
+  let nova: Tarefa | null = null;
+  if (prox) {
+    nova = await criar<Tarefa>("tasks", prox);
+    for (const s of subs.filter((s) => s.task_id === t.id)) {
+      await criar("subtasks", { task_id: nova.id, title: s.title, position: s.position });
+    }
+  }
+  recado(prox ? "Concluída; a próxima já está na lista" : "Tarefa concluída", async () => {
+    if (nova) await apagar("tasks", nova.id);
+    await voltar();
+  });
 }
 
 export function Tarefas({ abrir }: { abrir?: string }) {
@@ -76,7 +89,7 @@ export function Tarefas({ abrir }: { abrir?: string }) {
         {FILTROS.map((f) => (
           <button key={f.valor} role="tab" aria-selected={filtro === f.valor} onClick={() => setFiltro(f.valor)}
                   className={`min-h-10 rounded-full border px-4 text-sm ${filtro === f.valor
-                    ? "border-azul bg-azul/10 font-medium text-azul" : "border-borda text-suave hover:text-texto"}`}>{f.nome}</button>
+                    ? "border-destaque bg-destaque font-semibold text-sobre" : "border-borda text-suave hover:text-texto"}`}>{f.nome}</button>
         ))}
       </div>
 
@@ -95,7 +108,7 @@ export function Tarefas({ abrir }: { abrir?: string }) {
                     <button onClick={() => tentar(() => alternarConclusao(t, subs))}
                             aria-label={feita ? `Reabrir ${t.title}` : `Concluir ${t.title}`}
                             className="grid size-12 shrink-0 place-items-center">
-                      <span className={`grid size-5 place-items-center rounded-full border-2 ${feita ? "border-ok bg-ok text-white" : "border-suave/60"}`}>
+                      <span className={`grid size-5 place-items-center rounded-full border-[1.6px] ${feita ? "border-destaque bg-destaque text-sobre" : "border-contorno"}`}>
                         {feita && <Check size={13} strokeWidth={3} />}
                       </span>
                     </button>
@@ -104,10 +117,10 @@ export function Tarefas({ abrir }: { abrir?: string }) {
                       <span className="flex items-center gap-2 text-xs text-suave">
                         {s.length > 0 && <span className="inline-flex items-center gap-1"><ListChecks size={14} />{s.filter((x) => x.done).length}/{s.length}</span>}
                         {t.recurrence && <Repeat size={14} aria-label="Repete" />}
-                        {t.status === "em_andamento" && <span className="text-azul">Em andamento</span>}
+                        {t.status === "em_andamento" && <span className="text-destaque">Em andamento</span>}
                         {t.status === "adiada" && <span>Adiada</span>}
                         {t.due_date && <span className={aberta(t) && t.due_date < hoje ? "font-medium text-erro" : ""}>{dataCurta(t.due_date, hoje)}</span>}
-                        <span className={`rounded-full px-2 py-0.5 font-medium ${COR_PRIORIDADE[t.priority]}`}>{PRIORIDADE[t.priority]}</span>
+                        <SeloPrioridade p={t.priority} />
                       </span>
                     </button>
                   </li>

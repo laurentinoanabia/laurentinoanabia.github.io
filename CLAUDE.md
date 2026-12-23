@@ -16,7 +16,7 @@ em `/portfolio/` (gerador Python). Tudo em português do Brasil.
 - Sala de Ações: não copiar conteúdo; citar atividades pelo id. Não quebrar endereços de lá.
 - Visual do portfólio: vinho #4b0f2c, rosé #f5dcd6, Instrument Serif (títulos) + Hanken Grotesk (texto). O nome aparece
   uma vez, na abertura. Sem cards, sem ícones decorativos, sem rótulos em caixa alta. O ANA OS usa outro visual
-  (grafite, azul e violeta, cards, ícones Lucide). Mostrar prévias antes do merge.
+  (conceito de agenda: barra de navegação bordô, folhas claras; cores em `app/src/estilo.css`, mesmas fontes, ícones Lucide). Mostrar prévias antes do merge.
 - Antes do PR: `python ferramentas/gerar.py --checar`.
 - Dados: um YAML por registro em `dados/`, validado por `esquema/entidades.yaml`. Campos e entidades
   `privado`/`privada` nunca recebem valor aqui (vão para o Supabase). Não invente cursos, notas, datas,
