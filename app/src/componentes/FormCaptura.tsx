@@ -2,23 +2,26 @@ import { useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
 import { apagar, criar } from "../lib/dados";
 import { hojeISO } from "../lib/datas";
+import { lerValor } from "../lib/dinheiro";
 import { instante } from "../modulos/planejamento/calendario-logica";
 import { recado } from "./Recado";
 import { Aviso } from "./ui";
 
-type Tipo = "tarefa" | "ideia" | "compromisso";
+type Tipo = "tarefa" | "ideia" | "compromisso" | "gasto";
 const TIPOS: [Tipo, string, string][] = [
   ["tarefa", "Tarefa", "O que precisa ser feito?"],
   ["ideia", "Ideia", "Anote uma ideia"],
   ["compromisso", "Compromisso", "Qual é o compromisso?"],
+  ["gasto", "Gasto", "Com o que foi?"],
 ];
 
-/** Anota uma tarefa, ideia ou compromisso num campo só. Usada na página Hoje e na captura rápida (+). */
+/** Anota uma tarefa, ideia, compromisso ou gasto num campo só. Usada na página Hoje e na captura rápida (+). */
 export function FormCaptura({ focar = false, aoSalvar }: { focar?: boolean; aoSalvar?: () => void }) {
   const [tipo, setTipo] = useState<Tipo>("tarefa");
   const [texto, setTexto] = useState("");
   const [data, setData] = useState(hojeISO);
   const [hora, setHora] = useState("");
+  const [valor, setValor] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
 
@@ -27,14 +30,17 @@ export function FormCaptura({ focar = false, aoSalvar }: { focar?: boolean; aoSa
     const t = texto.trim();
     if (!t || ocupado) return;
     if (tipo === "compromisso" && !data) { setErro("Escolha a data do compromisso."); return; }
+    const v = lerValor(valor);
+    if (tipo === "gasto" && (!v || !data)) { setErro(v ? "Escolha a data do gasto." : "Informe o valor, como 45,90."); return; }
     setOcupado(true); setErro(null);
     try {
       const [tabela, campos, ok] = tipo === "tarefa" ? ["tasks", { title: t, due_date: data || null }, "Tarefa salva"]
         : tipo === "ideia" ? ["knowledge_notes", { title: t, kind: "nota" }, "Ideia guardada na caixa de entrada"]
+        : tipo === "gasto" ? ["transactions", { description: t, kind: "despesa", amount: v, date: data }, "Gasto lançado em Finanças, sem categoria"]
         : ["events", { title: t, all_day: !hora, starts_at: instante(data, hora || "00:00") }, "Compromisso salvo"];
       const novo = await criar<{ id: string }>(tabela as string, campos as Record<string, unknown>);
       recado(ok as string, () => apagar(tabela as string, novo.id));
-      setTexto(""); setHora("");
+      setTexto(""); setHora(""); setValor("");
       aoSalvar?.();
     } catch (err) { setErro((err as Error).message); }
     setOcupado(false);
@@ -54,6 +60,7 @@ export function FormCaptura({ focar = false, aoSalvar }: { focar?: boolean; aoSa
           ))}
         </div>
         <div className="flex min-w-0 flex-1 items-center justify-end max-sm:basis-full lg:flex-none">
+          {tipo === "gasto" && <input aria-label="Valor em reais" inputMode="decimal" autoComplete="off" placeholder="R$ 0,00" value={valor} onChange={(e) => setValor(e.target.value)} className={`${mini} w-24 placeholder:text-suave`} />}
           {tipo !== "ideia" && <input type="date" aria-label={tipo === "tarefa" ? "Prazo" : "Data"} value={data} onChange={(e) => setData(e.target.value)} className={mini} />}
           {tipo === "compromisso" && <input type="time" aria-label="Hora (vazio: dia inteiro)" title="Vazio: dia inteiro" value={hora} onChange={(e) => setHora(e.target.value)} className={mini} />}
           <button type="submit" aria-label="Salvar" disabled={ocupado}

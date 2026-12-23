@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { executar, lerBackup, planejar, resumo, type BackupMeuAno, type Existentes } from "../lib/meuano";
 
-const vazio: Existentes = { disciplinas: [], avaliacoes: [], eventos: [], habitos: [], registros: [], notas: [], empresas: [], notasEmpresa: [], metas: [] };
+const vazio: Existentes = { disciplinas: [], avaliacoes: [], eventos: [], habitos: [], registros: [], notas: [], empresas: [], notasEmpresa: [], metas: [], lancamentos: [], limites: [] };
 
 const backup: BackupMeuAno = {
   versao: 1,
@@ -28,7 +28,8 @@ const backup: BackupMeuAno = {
   metas: [{ id: "m1", titulo: "Guardar dinheiro", tipo: "numerica", atual: 1.5, alvo: 3, unidade: "mil", prazo: "2027-12-31" },
           { id: "m2", titulo: "Curso", tipo: "etapas", etapas: [{ texto: "Módulo 1", feito: true }, { texto: "", feito: true }, { texto: "Módulo 2" }] },
           { id: "m3", titulo: "Viajar", tipo: "simples", concluida: true }, {}],
-  objetivos: [{ id: "o1", trimestre: 2, titulo: "Metade do curso", metaId: "m2", feito: false }, { titulo: "sem trimestre" }], diario: [{}], financas: { lancamentos: [{}, {}, {}], caixinhas: [], limites: {} },
+  objetivos: [{ id: "o1", trimestre: 2, titulo: "Metade do curso", metaId: "m2", feito: false }, { titulo: "sem trimestre" }], diario: [{}], financas: { caixinhas: [{}], limites: { Lazer: 400, Compras: 0 },
+    lancamentos: [{ id: "l1", tipo: "despesa", valor: 50.5, descricao: "", categoria: "Lazer", mes: "2027-03" }, { id: "l2", tipo: "receita", valor: 700, descricao: "Bolsa", mes: "2027-03" }, {}] },
 };
 
 describe("importar Meu Ano", () => {
@@ -41,7 +42,7 @@ describe("importar Meu Ano", () => {
 
   it("monta o plano sem inventar nada", () => {
     const p = planejar(backup, vazio);
-    expect(resumo(p)).toEqual({ disciplinas: 3, disciplinasCompletadas: 0, avaliacoes: 2, materiais: 2, eventos: 2, habitos: 2, registrosHabito: 2, notasSala: 2, metas: 4 });
+    expect(resumo(p)).toEqual({ disciplinas: 3, disciplinasCompletadas: 0, avaliacoes: 2, materiais: 2, eventos: 2, habitos: 2, registrosHabito: 2, notasSala: 2, metas: 4, lancamentos: 2, limites: 1 });
     const [antiga, atual, trancada] = p.disciplinas.map((d) => d.criar!);
     expect(antiga).toMatchObject({ semester: "2026.1", status: "concluida", final_grade: null, professor: null });
     expect(atual).toMatchObject({ semester: "2026.2", status: "em_andamento", schedule: "Qua 08:00–10:00", workload_hours: 60, institution: "UFPB" });
@@ -62,7 +63,7 @@ describe("importar Meu Ano", () => {
     expect(p.habitos[1].criar).toMatchObject({ frequency: "diaria", target_per_period: 1 });
     expect(p.empresas).toEqual([{ ticker: "SBSP3", existenteId: null, criar: { ticker: "SBSP3", name: "Sabesp", sector: "Setor Básico", subsector: "Saneamento" } }]);
     expect(p.notasEmpresa.map((n) => n.ticker)).toEqual(["SBSP3", null]);
-    expect(p.soArquivo).toEqual([{ secao: "Finanças (lançamentos)", itens: 3 }, { secao: "Diário", itens: 1 }]);
+    expect(p.soArquivo).toEqual([{ secao: "Finanças (caixinhas)", itens: 1 }, { secao: "Diário", itens: 1 }]);
   });
 
   it("leva metas com etapas e objetivos do trimestre, sem repetir", () => {
@@ -94,12 +95,13 @@ describe("importar Meu Ano", () => {
     expect(banco.academic_assessments.every((a) => a.subject_id === "academic_subjects-2")).toBe(true);
     expect(banco.habit_logs.map((r) => r.habit_id)).toEqual(["habits-1", "habits-1"]);
     expect(banco.investment_notes.map((n) => n.company_id)).toEqual(["companies-1", null]);
+    expect(banco.transactions.map((l) => [l.date, l.kind, l.amount, l.description])).toEqual([["2027-03-01", "despesa", 50.5, "Lazer"], ["2027-03-01", "receita", 700, "Bolsa"]]);
     expect(banco.goal_milestones.map((e) => e.goal_id)).toEqual(["goals-2", "goals-2"]);
 
     const ex: Existentes = {
       disciplinas: banco.academic_subjects as never, avaliacoes: banco.academic_assessments as never, eventos: banco.events as never,
       habitos: banco.habits as never, registros: banco.habit_logs as never, notas: banco.knowledge_notes as never,
-      empresas: banco.companies as never, notasEmpresa: banco.investment_notes as never, metas: banco.goals as never,
+      empresas: banco.companies as never, notasEmpresa: banco.investment_notes as never, metas: banco.goals as never, lancamentos: banco.transactions as never, limites: banco.budgets as never,
     };
     const r = resumo(planejar(backup, ex));
     expect(Object.values(r).every((v) => v === 0)).toBe(true);

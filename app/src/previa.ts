@@ -40,6 +40,13 @@ export function semear() {
   semearPrevia("goals", metas);
   semearPrevia("goal_milestones", ["Exemplo: consultas básicas", "Exemplo: junções", "Exemplo: agregações", "Exemplo: projeto final"].map((title, position) => ({
     id: id(), goal_id: metas[0].id, title, due_date: position === 2 ? somarDias(h, 6) : null, done: position < 2, position, created_at: c })));
+  const mes = (n: number, dia: string) => { const [a, m] = h.split("-").map(Number); return `${new Date(Date.UTC(a, m - 1 - n, 1)).toISOString().slice(0, 7)}-${dia}`; };
+  const lanc = (date: string, kind: string, amount: number, category: string | null, description: string, recurrence: string | null = null) => ({ id: id(), date, kind, amount, category, description: `Exemplo: ${description}`, recurrence, notes: null, created_at: c });
+  semearPrevia("transactions", [1, 2, 3, 4, 5].flatMap((n) => [lanc(mes(n, "05"), "receita", 1200, "Bolsa", "bolsa", "FREQ=MONTHLY"), lanc(mes(n, "10"), "despesa", 49.9, "Assinaturas", "streaming", "FREQ=MONTHLY"),
+    lanc(mes(n, "12"), "despesa", 310 + n * 47, "Alimentação", "mercado"), lanc(mes(n, "18"), "despesa", 120 + n * 15, "Transporte", "transporte")]).concat([
+    lanc(mes(0, "05"), "receita", 1200, "Bolsa", "bolsa", "FREQ=MONTHLY"), lanc(mes(0, "08"), "despesa", 342.75, "Alimentação", "mercado"), lanc(mes(0, "12"), "despesa", 186.4, "Lazer", "show"),
+    lanc(mes(0, "15"), "despesa", 98, "Transporte", "transporte"), lanc(mes(0, "19"), "despesa", 64.5, "Educação", "livro usado"), lanc(mes(0, "21"), "receita", 150, "Renda extra", "aula particular")]));
+  semearPrevia("budgets", ([["Alimentação", 450], ["Lazer", 150], ["Transporte", 160]] as const).map(([category, amount]) => ({ id: id(), month: mes(0, "01"), category, amount, created_at: c })));
   const ev = (d: string, hi: string, hf: string, title: string) =>
     ({ id: id(), title, starts_at: new Date(`${d}T${hi}`).toISOString(), ends_at: new Date(`${d}T${hf}`).toISOString(),
        all_day: false, location: null, notes: null, recurrence: null, subject_id: null, project_id: null, created_at: c });

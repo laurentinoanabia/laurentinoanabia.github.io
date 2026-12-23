@@ -21,6 +21,7 @@ type EmpresaMA = { ticker?: string; empresa?: string; subsetor?: string; obs?: s
 type MetaMA = { id?: string; titulo?: string; descricao?: string; tipo?: string; prazo?: string; unidade?: string; atual?: number | string; alvo?: number | string;
   etapas?: { texto?: string; feito?: boolean }[]; concluida?: boolean };
 type ObjetivoMA = { id?: string; trimestre?: number; titulo?: string; metaId?: string; feito?: boolean };
+type LancamentoMA = { id?: string; tipo?: string; valor?: number | string; descricao?: string; categoria?: string; mes?: string };
 type NoticiaMA = { id?: string; ticker?: string; data?: string; texto?: string; link?: string };
 
 export type BackupMeuAno = {
@@ -28,6 +29,7 @@ export type BackupMeuAno = {
   agenda?: Agenda[]; habitos?: HabitoMA[];
   faculdade?: { periodoAtual?: string; instituicao?: string; periodos?: Periodo[]; disciplinas?: DisciplinaMA[] };
   acoes?: { empresas?: EmpresaMA[]; noticias?: NoticiaMA[] };
+  financas?: { lancamentos?: LancamentoMA[]; limites?: Record<string, number | string>; caixinhas?: unknown };
   metas?: MetaMA[]; objetivos?: ObjetivoMA[];
   [secao: string]: unknown;
 };
@@ -54,6 +56,8 @@ export type Existentes = {
   empresas: { id: string; ticker: string }[];
   notasEmpresa: { company_id: string | null; date: string; title: string }[];
   metas: { title: string; horizon: string; period_start: string | null }[];
+  lancamentos: { notes: string | null }[];
+  limites: { month: string; category: string }[];
 };
 
 type Campos = Record<string, unknown>;
@@ -66,6 +70,8 @@ export type Plano = {
   empresas: { ticker: string; existenteId: string | null; criar: Campos | null }[];
   notasEmpresa: { ticker: string | null; campos: Campos }[];
   metas: { campos: Campos; etapas: Campos[] }[];
+  lancamentos: Campos[];
+  limites: Campos[];
   /** Seções do backup que ficam só no arquivo privado por enquanto (sem módulo no ANA OS). */
   soArquivo: { secao: string; itens: number }[];
   jaExistiam: number;
@@ -99,7 +105,7 @@ function contarSoArquivo(b: BackupMeuAno): { secao: string; itens: number }[] {
       (a?.visao ?? "").trim() || n(a?.notas)).length],
     ["Mural de feitos", n(b.feitos)], ["Foco", n(b.foco)],
     ["Revisões", n(rev.semanal) + n(rev.mensal) + n(rev.trimestral)],
-    ["Finanças (lançamentos)", n(fin.lancamentos)], ["Finanças (caixinhas)", n(fin.caixinhas)],
+    ["Finanças (caixinhas)", n(fin.caixinhas)],
     ["Livros, filmes e viagens", n(listas.livros) + n(listas.filmes) + n(listas.viagens)],
     ["Lista da vida", n(b.desejos)], ["Diário", n(b.diario)],
   ];
@@ -107,7 +113,7 @@ function contarSoArquivo(b: BackupMeuAno): { secao: string; itens: number }[] {
 }
 
 export function planejar(b: BackupMeuAno, ex: Existentes): Plano {
-  const p: Plano = { disciplinas: [], avaliacoes: [], materiais: [], eventos: [], habitos: [], empresas: [], notasEmpresa: [], metas: [], soArquivo: contarSoArquivo(b), jaExistiam: 0 };
+  const p: Plano = { disciplinas: [], avaliacoes: [], materiais: [], eventos: [], habitos: [], empresas: [], notasEmpresa: [], metas: [], lancamentos: [], limites: [], soArquivo: contarSoArquivo(b), jaExistiam: 0 };
 
   /* Faculdade */
   const fac = b.faculdade ?? {};
@@ -241,6 +247,23 @@ export function planejar(b: BackupMeuAno, ex: Existentes): Plano {
     const mae = o.metaId ? nomeMeta.get(o.metaId) : null;
     porMeta(titulo, "trimestral", t[0], { description: mae ? `Parte da meta: ${mae}` : null, period_end: t[1], status: o.feito ? "concluida" : "ativa" }, []);
   }
+
+  /* Finanças: lá só havia o mês, então o lançamento entra no dia 1º e a observação diz isso. A referência na
+     observação evita repetir. Os limites valiam para todo mês: entram em janeiro de 2027 e ela copia para os outros. */
+  for (const l of b.financas?.lancamentos ?? []) {
+    const valor = numero(l.valor);
+    if (!l.id || !valor || valor <= 0 || !/^\d{4}-(0[1-9]|1[0-2])$/.test(l.mes ?? "") || (l.tipo !== "despesa" && l.tipo !== "receita")) continue;
+    const ref = `(ref. ${l.id})`;
+    if (ex.lancamentos.some((x) => x.notes?.includes(ref))) { p.jaExistiam++; continue; }
+    p.lancamentos.push({ kind: l.tipo, amount: Math.round(valor * 100) / 100, description: texto(l.descricao) ?? texto(l.categoria) ?? "Sem descrição", category: texto(l.categoria),
+      date: `${l.mes}-01`, notes: `Do Meu Ano, que só guardava o mês ${ref}` });
+  }
+  for (const [category, v] of Object.entries(b.financas?.limites ?? {})) {
+    const amount = numero(v);
+    if (!amount || amount <= 0) continue;
+    if (ex.limites.some((x) => x.month === "2027-01-01" && x.category === category)) { p.jaExistiam++; continue; }
+    p.limites.push({ month: "2027-01-01", category, amount: Math.round(amount * 100) / 100 });
+  }
   return p;
 }
 
@@ -256,6 +279,8 @@ export function resumo(p: Plano) {
     registrosHabito: p.habitos.reduce((s, h) => s + h.datas.length, 0),
     notasSala: p.notasEmpresa.length,
     metas: p.metas.length,
+    lancamentos: p.lancamentos.length,
+    limites: p.limites.length,
   };
 }
 
@@ -295,5 +320,8 @@ export async function executar(p: Plano, g: Gravar, progresso: (texto: string) =
     const goal_id = (await g.criar<{ id: string }>("goals", m.campos)).id;
     for (const e of m.etapas) await g.criar("goal_milestones", { ...e, goal_id });
   }
+  i = 0;
+  for (const l of p.lancamentos) { progresso(`Lançamentos ${++i}/${p.lancamentos.length}`); await g.criar("transactions", l); }
+  for (const l of p.limites) await g.criar("budgets", l);
   progresso("Pronto.");
 }

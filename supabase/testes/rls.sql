@@ -85,12 +85,26 @@ do $$ begin
   end;
 end $$;
 
+-- 3b. Finanças: valor zero e limite repetido no mês são recusados; ficam uma linha de cada para o teste da outra conta.
+do $$ begin
+  insert into public.transactions (date, description, kind, amount) values ('2026-12-01', 'teste', 'despesa', 10.5);
+  insert into public.budgets (month, category, amount) values ('2026-12-01', 'teste', 100);
+  begin
+    insert into public.transactions (date, description, kind, amount) values ('2026-12-01', 'zero', 'despesa', 0);
+    raise exception 'FALHA: lançamento sem valor foi aceito';
+  exception when check_violation then null; end;
+  begin
+    insert into public.budgets (month, category, amount) values ('2026-12-01', 'teste', 200);
+    raise exception 'FALHA: limite repetido foi aceito';
+  exception when unique_violation then null; end;
+end $$;
+
 -- 4. Outra conta autenticada não vê, não altera e não apaga nada da dona.
 select pg_temp.como('22222222-2222-2222-2222-222222222222');
 do $$
 declare t text; n int;
 begin
-  foreach t in array array['profiles','user_preferences','projects','tasks','subtasks','companies','financial_indicators'] loop
+  foreach t in array array['profiles','user_preferences','projects','tasks','subtasks','companies','financial_indicators','transactions','budgets'] loop
     execute format('select count(*) from public.%I where user_id = %L', t, '11111111-1111-1111-1111-111111111111') into n;
     if n <> 0 then raise exception 'FALHA: outra conta vê % linha(s) de %', n, t; end if;
   end loop;

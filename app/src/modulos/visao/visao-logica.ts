@@ -104,7 +104,7 @@ export function concluidasPorSemana(ts: Tarefa[], hoje: string, semanas = 8): { 
 
 /* ---------- Blocos que ela liga, desliga e ordena (user_preferences.dashboard_sections) ---------- */
 
-export const SECOES = { semana: "Semana", projetos: "Projetos em andamento", metas: "Metas ativas", ideias: "Caixa de entrada", evolucao: "Tarefas concluídas por semana",
+export const SECOES = { semana: "Semana", projetos: "Projetos em andamento", metas: "Metas ativas", financas: "Finanças do mês", ideias: "Caixa de entrada", evolucao: "Tarefas concluídas por semana",
                         estudo: "Estudo na semana", avaliacoes: "Próximas avaliações" } as const;
 export type IdSecao = keyof typeof SECOES;
 export type Secao = { id: IdSecao; visivel: boolean };
