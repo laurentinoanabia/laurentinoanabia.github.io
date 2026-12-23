@@ -1,4 +1,5 @@
 import { hojeISO, somarDias } from "../../lib/datas";
+import { ocorrencias } from "../../lib/recorrencia";
 import type { Evento } from "../../lib/tipos";
 
 export type Visao = "mes" | "semana" | "dia";
@@ -54,9 +55,24 @@ export function tituloDaVisao(visao: Visao, ref: string): string {
   return `Semana de ${f(ini)} a ${f(fim)}`;
 }
 
-export function eventosDoDia(evs: Evento[], dia: string): Evento[] {
+export function eventosDoDia<T extends Evento>(evs: T[], dia: string): T[] {
   return evs.filter((e) => {
     const ini = diaLocal(e.starts_at), fim = e.ends_at ? diaLocal(e.ends_at) : ini;
     return ini <= dia && dia <= fim;
   }).sort((a, b) => Number(b.all_day) - Number(a.all_day) || a.starts_at.localeCompare(b.starts_at));
+}
+
+const distancia = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
+const deslocar = (iso: string, dias: number) => { const d = new Date(iso); d.setDate(d.getDate() + dias); return d.toISOString(); };
+
+/** Troca cada evento que repete pelas suas ocorrências entre `de` e `ate`; mantém o id do original e a hora local. */
+export function expandir<T extends Evento>(evs: T[], de: string, ate: string): T[] {
+  return evs.flatMap((e) => {
+    if (!e.recurrence) return [e];
+    const ini = diaLocal(e.starts_at), duracao = e.ends_at ? distancia(ini, diaLocal(e.ends_at)) : 0;
+    return ocorrencias(ini, e.recurrence, ate).filter((d) => somarDias(d, duracao) >= de).map((d) => {
+      const n = distancia(ini, d);
+      return n ? { ...e, starts_at: deslocar(e.starts_at, n), ends_at: e.ends_at && deslocar(e.ends_at, n) } : e;
+    });
+  });
 }

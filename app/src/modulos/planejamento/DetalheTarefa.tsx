@@ -1,17 +1,19 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Trash2, X } from "lucide-react";
-import { apagar, atualizar, criar } from "../../lib/dados";
-import { OPCOES_RECORRENCIA } from "../../lib/recorrencia";
-import { PRIORIDADE, STATUS, type Prioridade, type Status, type Subtarefa, type Tarefa } from "../../lib/tipos";
+import { atualizar, criar } from "../../lib/dados";
+import { apagarComVolta } from "../../lib/lixeira";
+import { soltarDia } from "../../lib/recorrencia";
+import { PRIORIDADE, STATUS, type Disciplina, type Prioridade, type Status, type Subtarefa, type Tarefa } from "../../lib/tipos";
 import { Aviso, Botao, Campo } from "../../componentes/ui";
-import { Painel, Selecao, Texto } from "../../componentes/campos";
+import { CampoRepeticao, Painel, Selecao, Texto } from "../../componentes/campos";
+import { concluir } from "./acoes";
+import { aberta } from "./tarefas-logica";
 
-export function DetalheTarefa({ tarefa, subtarefas, aoFechar, aoApagar }:
-  { tarefa: Tarefa; subtarefas: Subtarefa[]; aoFechar: () => void; aoApagar: () => void }) {
+export function DetalheTarefa({ tarefa, subtarefas, todas, disciplinas, aoFechar, aoApagar }:
+  { tarefa: Tarefa; subtarefas: Subtarefa[]; todas: Tarefa[]; disciplinas: Disciplina[]; aoFechar: () => void; aoApagar: () => void }) {
   const [f, setF] = useState(tarefa);
   const [nova, setNova] = useState("");
   const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
-  const [confirmar, setConfirmar] = useState(false);
   useEffect(() => setF(tarefa), [tarefa]);
 
   async function tentar(fn: () => Promise<unknown>, ok?: string) {
@@ -21,12 +23,14 @@ export function DetalheTarefa({ tarefa, subtarefas, aoFechar, aoApagar }:
   async function salvar(e: FormEvent) {
     e.preventDefault();
     if (!f.title.trim()) { setMsg({ tipo: "erro", texto: "A tarefa precisa de um título." }); return; }
-    const concluida = f.status === "concluida";
-    await tentar(() => atualizar("tasks", tarefa.id, {
-      title: f.title.trim(), description: f.description?.trim() || null, status: f.status, priority: f.priority,
-      due_date: f.due_date || null, due_time: f.due_time || null, recurrence: f.recurrence || null,
-      completed_at: concluida ? (tarefa.completed_at ?? new Date().toISOString()) : null,
-    }), "Tarefa salva.");
+    const prazo = f.due_date || null;
+    const campos = {
+      title: f.title.trim(), description: f.description?.trim() || null, status: f.status, priority: f.priority, subject_id: f.subject_id || null,
+      due_date: prazo, due_time: f.due_time || null, recurrence: (prazo === tarefa.due_date ? f.recurrence : soltarDia(f.recurrence)) || null,
+    };
+    await tentar(() => (f.status === "concluida" && aberta(tarefa)
+      ? concluir(tarefa, subtarefas, todas, campos)
+      : atualizar("tasks", tarefa.id, { ...campos, completed_at: f.status === "concluida" ? tarefa.completed_at ?? new Date().toISOString() : null })), "Tarefa salva.");
   }
 
   async function adicionarSub(e: FormEvent) {
@@ -50,9 +54,13 @@ export function DetalheTarefa({ tarefa, subtarefas, aoFechar, aoApagar }:
           <Campo rotulo="Prazo" type="date" value={f.due_date ?? ""} onChange={(e) => setF({ ...f, due_date: e.target.value || null })} />
           <Campo rotulo="Horário" type="time" value={f.due_time?.slice(0, 5) ?? ""} onChange={(e) => setF({ ...f, due_time: e.target.value || null })} />
         </div>
-        <Selecao rotulo="Repetição" value={f.recurrence ?? ""} onChange={(e) => setF({ ...f, recurrence: e.target.value || null })}>
-          {OPCOES_RECORRENCIA.map((o) => <option key={o.valor} value={o.valor}>{o.nome}</option>)}
-        </Selecao>
+        {disciplinas.length > 0 && (
+          <Selecao rotulo="Disciplina" value={f.subject_id ?? ""} onChange={(e) => setF({ ...f, subject_id: e.target.value || null })}>
+            <option value="">Sem disciplina</option>
+            {disciplinas.filter((d) => d.status !== "concluida" || d.id === f.subject_id).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </Selecao>
+        )}
+        <CampoRepeticao regra={f.recurrence} data={f.due_date} aoMudar={(recurrence) => setF({ ...f, recurrence })} />
         {f.recurrence && !f.due_date && <Aviso tipo="info">Para repetir, a tarefa precisa de um prazo.</Aviso>}
         <Texto rotulo="Descrição" value={f.description ?? ""} onChange={(e) => setF({ ...f, description: e.target.value })} />
         <div className="flex items-center gap-3">
@@ -71,7 +79,7 @@ export function DetalheTarefa({ tarefa, subtarefas, aoFechar, aoApagar }:
                        onChange={() => tentar(() => atualizar("subtasks", s.id, { done: !s.done }))} />
                 <span className={s.done ? "text-suave line-through" : ""}>{s.title}</span>
               </label>
-              <button aria-label={`Apagar subtarefa ${s.title}`} onClick={() => tentar(() => apagar("subtasks", s.id))}
+              <button aria-label={`Apagar subtarefa ${s.title}`} onClick={() => tentar(() => apagarComVolta("subtasks", s.id, "Subtarefa apagada"))}
                       className="grid size-11 place-items-center rounded-lg text-suave hover:bg-lateral"><X size={16} /></button>
             </li>
           ))}
@@ -84,15 +92,7 @@ export function DetalheTarefa({ tarefa, subtarefas, aoFechar, aoApagar }:
       </section>
 
       <section className="mt-8 border-t border-borda pt-6">
-        {confirmar ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm">Apagar esta tarefa e as subtarefas? Não dá para desfazer.</span>
-            <Botao variante="perigo" onClick={aoApagar}>Apagar</Botao>
-            <Botao variante="secundario" onClick={() => setConfirmar(false)}>Cancelar</Botao>
-          </div>
-        ) : (
-          <Botao variante="perigo" onClick={() => setConfirmar(true)}><Trash2 size={16} />Apagar tarefa</Botao>
-        )}
+        <Botao variante="perigo" onClick={aoApagar}><Trash2 size={16} />Apagar tarefa</Botao>
       </section>
     </Painel>
   );

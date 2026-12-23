@@ -3,17 +3,20 @@ import { Check, ChevronLeft, ChevronRight, ChevronUp, Circle, ListPlus, SlidersH
 import { useAgendaGoogle, type EventoExibido } from "../../lib/agendaGoogle";
 import { apagar, criar, useTabela } from "../../lib/dados";
 import { dataCurta, hojeISO, saudacao, somarDias } from "../../lib/datas";
+import { apagarComVolta } from "../../lib/lixeira";
 import { href } from "../../lib/rotas";
 import { useSessao } from "../../lib/sessao";
 import type { Avaliacao, Disciplina, Evento, Habito, Nota, RegistroHabito, SessaoEstudo, Subtarefa, Tarefa } from "../../lib/tipos";
 import { TIPO_AVALIACAO } from "../../lib/tipos";
+import { Colunas } from "../../componentes/Colunas";
 import { Caixa } from "../../componentes/Comandos";
 import { FormCaptura } from "../../componentes/FormCaptura";
 import { recado } from "../../componentes/Recado";
 import { Aviso, Botao } from "../../componentes/ui";
-import { eventosDoDia, horaLocal, segundaDaSemana } from "../planejamento/calendario-logica";
+import { eventosDoDia, expandir, horaLocal, segundaDaSemana } from "../planejamento/calendario-logica";
 import { aberta } from "../planejamento/tarefas-logica";
-import { alternarConclusao, SeloPrioridade } from "../planejamento/Tarefas";
+import { alternarConclusao } from "../planejamento/acoes";
+import { SeloPrioridade } from "../planejamento/Tarefas";
 import { fmtHoras, minutosPorDisciplina } from "../faculdade/faculdade-logica";
 import {
   blocosDoDia, caixaDeEntrada, concluidasPorSemana, faixaDeHoras, habitosDeHoje, minutosDaSemana, PRIORIZAR, proximasAvaliacoes,
@@ -112,26 +115,9 @@ function Semana({ inicio, hoje, eventos, tarefas, mover }:
 /* ---------- Tarefas concluídas por semana ---------- */
 
 function Evolucao({ tarefas, hoje }: { tarefas: Tarefa[]; hoje: string }) {
-  const sem = concluidasPorSemana(tarefas, hoje), max = Math.max(...sem.map((s) => s.total));
-  if (!max) return <Nada>Nenhuma tarefa concluída nas últimas 8 semanas. O gráfico aparece com a primeira.</Nada>;
-  const dm = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`;
-  return (
-    <>
-      <ol className="flex h-48 gap-2 sm:gap-2.5">
-        {sem.map((s, i) => {
-          const atual = i === sem.length - 1;
-          return (
-            <li key={s.inicio} className={`flex min-w-0 flex-1 flex-col items-center justify-end text-sm tabular-nums ${atual ? "font-semibold" : ""}`}>
-              <span><span className="sr-only">Semana de {dm(s.inicio)}: </span>{s.total}</span>
-              <span className={`mt-1 w-full max-w-12 rounded-t-sm ${atual ? "bg-destaque" : "bg-trilho"}`} style={{ height: (s.total / max) * 132 }} />
-              <span aria-hidden="true" className="w-full border-t border-borda pt-1.5 text-center text-[12.5px] font-normal text-suave">{dm(s.inicio)}</span>
-            </li>
-          );
-        })}
-      </ol>
-      <p className="mt-2 text-sm text-suave">Últimas 8 semanas; cada coluna começa na segunda-feira indicada. A semana atual está em destaque.</p>
-    </>
-  );
+  const sem = concluidasPorSemana(tarefas, hoje);
+  if (!sem.some((s) => s.total)) return <Nada>Nenhuma tarefa concluída nas últimas 8 semanas. O gráfico aparece com a primeira.</Nada>;
+  return <Colunas itens={sem} />;
 }
 
 /* ---------- Ajustar página ---------- */
@@ -185,7 +171,8 @@ export function VisaoGeral() {
   const carregando = fontes.some((t) => t.carregando);
 
   const inicio = somarDias(segundaDaSemana(hoje), desvio), fim = somarDias(inicio, 6);
-  const google = useAgendaGoogle(inicio < hoje ? inicio : hoje, fim > hoje ? fim : hoje);
+  const de = inicio < hoje ? inicio : hoje, ate = fim > hoje ? fim : hoje;
+  const google = useAgendaGoogle(de, ate);
 
   useEffect(() => { const t = setInterval(() => setAgora(new Date()), 60_000); return () => clearInterval(t); }, []);
 
@@ -193,7 +180,7 @@ export function VisaoGeral() {
     try { setFalha(null); await f(); } catch (e) { setFalha((e as Error).message); }
   }
 
-  const todos: EventoExibido[] = [...eventos.itens, ...google.eventos];
+  const todos: EventoExibido[] = [...expandir(eventos.itens, de, ate), ...google.eventos];
   const doDia = tarefasDeHoje(tarefas.itens, hoje);
   const lista = [...doDia.lista].sort(PRIORIZAR);
   const feitasHoje = tarefas.itens.filter((t) => t.status === "concluida" && t.completed_at && hojeISO(new Date(t.completed_at)) === hoje).length;
@@ -211,7 +198,7 @@ export function VisaoGeral() {
     recado("Ideia virou tarefa, sem prazo", async () => { await devolver(i); await apagar("tasks", t.id); });
   });
   const devolver = (i: Nota) => criar("knowledge_notes", { title: i.title, body: i.body, url: i.url, kind: i.kind, favorite: i.favorite, created_at: i.created_at });
-  const apagarIdeia = (i: Nota) => tentar(async () => { await apagar("knowledge_notes", i.id); recado("Ideia apagada", () => devolver(i)); });
+  const apagarIdeia = (i: Nota) => tentar(() => apagarComVolta("knowledge_notes", i.id, "Ideia apagada"));
 
   const blocos: Record<IdSecao, () => ReactNode> = {
     semana: () => <Semana inicio={inicio} hoje={hoje} eventos={todos} tarefas={tarefas.itens} mover={(d) => setDesvio((x) => x + d)} />,
@@ -303,7 +290,7 @@ export function VisaoGeral() {
                   <ul className="divide-y divide-borda">
                     {lista.slice(0, 7).map((t) => (
                       <li key={t.id} className="flex items-center">
-                        <button onClick={() => tentar(() => alternarConclusao(t, subs.itens))} aria-label={`Concluir ${t.title}`} className="group -ml-3 grid h-13 w-11 shrink-0 place-items-center">
+                        <button onClick={() => tentar(() => alternarConclusao(t, subs.itens, tarefas.itens))} aria-label={`Concluir ${t.title}`} className="group -ml-3 grid h-13 w-11 shrink-0 place-items-center">
                           <span className="grid size-[22px] place-items-center rounded-full border-[1.6px] border-contorno text-transparent transition group-hover:bg-rose group-hover:text-sobre-rose"><Check size={13} strokeWidth={3} /></span>
                         </button>
                         <a href={href(`/planejamento/t/${t.id}`)} className="flex min-w-0 flex-1 items-center gap-3 py-2.5">

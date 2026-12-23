@@ -1,6 +1,6 @@
 import { hojeISO, somarDias } from "../../lib/datas";
-import { proximaData } from "../../lib/recorrencia";
-import { ORDEM_PRIORIDADE, type Tarefa } from "../../lib/tipos";
+import { fixarDia, lerRegra, proximaData } from "../../lib/recorrencia";
+import { ORDEM_PRIORIDADE, PRIORIDADE, type Prioridade, type Tarefa } from "../../lib/tipos";
 
 export type Filtro = "abertas" | "hoje" | "semana" | "concluidas" | "todas";
 export const FILTROS: { valor: Filtro; nome: string }[] = [
@@ -22,26 +22,52 @@ export function filtrar(ts: Tarefa[], f: Filtro, hoje = hojeISO()): Tarefa[] {
 
 export type Grupo = { nome: string; tarefas: Tarefa[] };
 
-/** Agrupa por prazo e ordena por prioridade dentro do grupo. */
-export function agrupar(ts: Tarefa[], hoje = hojeISO()): Grupo[] {
-  const ord = (a: Tarefa, b: Tarefa) =>
-    (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999") || ORDEM_PRIORIDADE[a.priority] - ORDEM_PRIORIDADE[b.priority]
-    || a.created_at.localeCompare(b.created_at);
-  const grupos: Grupo[] = [
-    { nome: "Atrasadas", tarefas: ts.filter((t) => aberta(t) && t.due_date !== null && t.due_date < hoje) },
-    { nome: "Hoje", tarefas: ts.filter((t) => aberta(t) && t.due_date === hoje) },
-    { nome: "Próximas", tarefas: ts.filter((t) => aberta(t) && t.due_date !== null && t.due_date > hoje) },
-    { nome: "Sem prazo", tarefas: ts.filter((t) => aberta(t) && t.due_date === null) },
-    { nome: "Concluídas e canceladas", tarefas: ts.filter((t) => !aberta(t)) },
-  ];
-  return grupos.map((g) => ({ ...g, tarefas: [...g.tarefas].sort(ord) })).filter((g) => g.tarefas.length);
+const porPrazo = (a: Tarefa, b: Tarefa) =>
+  (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999") || (a.due_time ?? "99").localeCompare(b.due_time ?? "99")
+  || ORDEM_PRIORIDADE[a.priority] - ORDEM_PRIORIDADE[b.priority] || a.created_at.localeCompare(b.created_at);
+const porConclusao = (a: Tarefa, b: Tarefa) => (b.completed_at ?? b.updated_at).localeCompare(a.completed_at ?? a.updated_at);
+
+export type Ordem = "prazo" | "prioridade" | "disciplina" | "recentes";
+export const ORDENS: { valor: Ordem; nome: string }[] = [
+  { valor: "prazo", nome: "Prazo" }, { valor: "prioridade", nome: "Prioridade" },
+  { valor: "disciplina", nome: "Disciplina" }, { valor: "recentes", nome: "Mais recentes" },
+];
+
+/** Agrupa as abertas pela ordem escolhida; as concluídas ficam sempre no fim, da última para a primeira. */
+export function agrupar(ts: Tarefa[], hoje = hojeISO(), ordem: Ordem = "prazo", disciplinas = new Map<string, string>()): Grupo[] {
+  const abertas = ts.filter(aberta).sort(porPrazo);
+  let grupos: Grupo[];
+  if (ordem === "prioridade") {
+    grupos = (Object.keys(ORDEM_PRIORIDADE) as Prioridade[]).map((p) => ({ nome: PRIORIDADE[p], tarefas: abertas.filter((t) => t.priority === p) }));
+  } else if (ordem === "disciplina") {
+    const nome = (t: Tarefa) => (t.subject_id && disciplinas.get(t.subject_id)) || "Sem disciplina";
+    const nomes = [...new Set(abertas.map(nome))].sort((a, b) => Number(a === "Sem disciplina") - Number(b === "Sem disciplina") || a.localeCompare(b, "pt-BR"));
+    grupos = nomes.map((n) => ({ nome: n, tarefas: abertas.filter((t) => nome(t) === n) }));
+  } else if (ordem === "recentes") {
+    grupos = [{ nome: "Mais recentes", tarefas: [...abertas].sort((a, b) => b.created_at.localeCompare(a.created_at)) }];
+  } else {
+    grupos = [
+      { nome: "Atrasadas", tarefas: abertas.filter((t) => t.due_date !== null && t.due_date < hoje) },
+      { nome: "Hoje", tarefas: abertas.filter((t) => t.due_date === hoje) },
+      { nome: "Próximas", tarefas: abertas.filter((t) => t.due_date !== null && t.due_date > hoje) },
+      { nome: "Sem prazo", tarefas: abertas.filter((t) => t.due_date === null) },
+    ];
+  }
+  grupos.push({ nome: "Concluídas e canceladas", tarefas: ts.filter((t) => !aberta(t)).sort(porConclusao) });
+  return grupos.filter((g) => g.tarefas.length);
 }
 
-/** Ao concluir uma tarefa que repete, a próxima ocorrência nasce com o prazo seguinte. */
-export function proximaOcorrencia(t: Tarefa): Record<string, unknown> | null {
+/** Ao concluir uma tarefa que repete, a próxima nasce com o prazo seguinte que ainda não passou.
+    Não cria nada se a próxima já existe em aberto (concluir, reabrir e concluir de novo não duplica). */
+export function proximaOcorrencia(t: Tarefa, todas: Tarefa[] = [], hoje = hojeISO()): Record<string, unknown> | null {
   if (!t.recurrence || !t.due_date) return null;
-  const prazo = proximaData(t.due_date, t.recurrence);
+  const regra = fixarDia(t.due_date, t.recurrence);
+  let prazo = proximaData(t.due_date, regra);
+  while (prazo && prazo < hoje) prazo = proximaData(prazo, regra);
   if (!prazo) return null;
+  const freq = (r: string | null) => { const x = lerRegra(r); return x && `${x.freq}${x.intervalo}${x.dias ?? ""}`; };
+  if (todas.some((x) => x.id !== t.id && aberta(x) && x.title === t.title && x.due_date !== null && x.due_date > t.due_date!
+    && x.created_at > t.created_at && freq(x.recurrence) === freq(t.recurrence))) return null;
   return { title: t.title, description: t.description, priority: t.priority, due_date: prazo, due_time: t.due_time,
-           recurrence: t.recurrence, project_id: t.project_id, subject_id: t.subject_id };
+           recurrence: regra, project_id: t.project_id, subject_id: t.subject_id };
 }

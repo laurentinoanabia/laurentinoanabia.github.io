@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Trash2 } from "lucide-react";
-import { apagar, atualizar, criar } from "../../lib/dados";
+import { atualizar, criar } from "../../lib/dados";
+import { apagarComVolta } from "../../lib/lixeira";
 import { TIPO_AVALIACAO, type Avaliacao, type Disciplina, type TipoAvaliacao } from "../../lib/tipos";
 import { Aviso, Botao, Campo } from "../../componentes/ui";
 import { Painel, Selecao, Texto } from "../../componentes/campos";
@@ -50,7 +51,7 @@ export function FormAvaliacao({ avaliacao, disciplinas, disciplinaInicial, aoFec
         <div className="flex flex-wrap gap-3">
           <Botao type="submit">Salvar</Botao>
           {a && <Botao type="button" variante="perigo" onClick={async () => {
-            try { await apagar("academic_assessments", a.id); aoFechar(); } catch (er) { setMsg((er as Error).message); }
+            try { await apagarComVolta("academic_assessments", a.id, "Avaliação apagada"); aoFechar(); } catch (er) { setMsg((er as Error).message); }
           }}><Trash2 size={16} />Apagar</Botao>}
         </div>
       </form>

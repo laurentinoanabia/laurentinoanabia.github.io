@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Trash2 } from "lucide-react";
-import { apagar, atualizar, criar } from "../../lib/dados";
+import { atualizar, criar } from "../../lib/dados";
+import { apagarComVolta } from "../../lib/lixeira";
 import { STATUS_DISCIPLINA, type Disciplina, type StatusDisciplina } from "../../lib/tipos";
 import { Aviso, Botao, Campo } from "../../componentes/ui";
 import { Painel, Selecao } from "../../componentes/campos";
@@ -54,7 +55,7 @@ export function FormDisciplina({ disciplina, aoFechar }: { disciplina?: Discipli
           {d && (confirmar
             ? <><span className="self-center text-sm">Apagar com avaliações?</span>
                 <Botao type="button" variante="perigo" onClick={async () => {
-                  try { await apagar("academic_subjects", d.id); aoFechar(true); } catch (er) { setMsg((er as Error).message); }
+                  try { await apagarComVolta("academic_subjects", d.id, "Disciplina e avaliações apagadas"); aoFechar(true); } catch (er) { setMsg((er as Error).message); }
                 }}>Apagar</Botao></>
             : <Botao type="button" variante="perigo" onClick={() => setConfirmar(true)}><Trash2 size={16} />Apagar</Botao>)}
         </div>

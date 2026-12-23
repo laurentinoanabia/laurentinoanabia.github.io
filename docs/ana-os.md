@@ -24,6 +24,14 @@ Na página Hoje, prioridades, hábitos e compromissos são fixos; os outros bloc
 (`modulos/visao/visao-logica.ts`) e o conteúdo em `VisaoGeral.tsx`. "Ideia" na captura vira uma nota solta em
 `knowledge_notes` (sem disciplina nem projeto), que aparece na caixa de entrada.
 
+### Apagar, desfazer e repetir
+
+Para apagar algo que ela criou, use `apagarComVolta` (`lib/lixeira.ts`), não `apagar`: ele lê antes o registro e o que
+depende dele e oferece "Desfazer", que devolve tudo com o mesmo id. Tabela nova com chave estrangeira entra em `FILHOS`
+(cascata) ou `VINCULOS` (`on delete set null`). Repetição de tarefas e eventos é RRULE em `lib/recorrencia.ts`. A tarefa
+cria a próxima ao ser concluída; o evento fica uma linha só no banco e as datas são calculadas na tela (`expandir`),
+sem exceções: mudar ou apagar vale para a série toda.
+
 ### Importar do Meu Ano 2027
 
 Configurações › Importar do Meu Ano: lê o backup do app antigo (JSON do localStorage, exportado lá em

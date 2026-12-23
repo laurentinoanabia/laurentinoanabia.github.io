@@ -13,6 +13,8 @@ export function semearPrevia(tabela: string, linhas: Linha[]) {
 }
 
 const ouvintes = new Map<string, Set<() => void>>();
+/** Faz as telas abertas relerem a tabela. */
+export function notificar(tabela: string) { avisar(tabela); }
 function avisar(tabela: string) { ouvintes.get(tabela)?.forEach((f) => f()); }
 
 export async function listar<T>(tabela: string, ordem = "created_at"): Promise<T[]> {
@@ -37,6 +39,28 @@ export async function criar<T>(tabela: string, campos: Record<string, unknown>):
   if (error) throw new Error(error.message);
   avisar(tabela);
   return data as T;
+}
+
+/** Linhas completas de uma tabela em que `coluna` vale `valor`. */
+export async function lerOnde<T>(tabela: string, coluna: string, valor: string): Promise<T[]> {
+  if (__PREVIA__ && !supabase) return (memoria[tabela] ?? []).filter((x) => x[coluna] === valor).map((x) => ({ ...x })) as T[];
+  const todas: T[] = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await supabase!.from(tabela).select("*").eq(coluna, valor).order("id").range(de, de + 999);
+    if (error) throw new Error(error.message);
+    todas.push(...(data as T[]));
+    if (data.length < 1000) return todas;
+  }
+}
+
+/** Grava várias linhas de uma vez, como vieram (usado para devolver o que foi apagado, com o mesmo id). */
+export async function criarVarias(tabela: string, linhas: Record<string, unknown>[]): Promise<void> {
+  if (__PREVIA__ && !supabase) { (memoria[tabela] ??= []).push(...(linhas as Linha[])); avisar(tabela); return; }
+  for (let i = 0; i < linhas.length; i += 500) {
+    const { error } = await supabase!.from(tabela).insert(linhas.slice(i, i + 500));
+    if (error) throw new Error(error.message);
+  }
+  avisar(tabela);
 }
 
 export async function atualizar(tabela: string, id: string, campos: Record<string, unknown>): Promise<void> {

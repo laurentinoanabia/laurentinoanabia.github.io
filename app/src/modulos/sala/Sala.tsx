@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, ExternalLink, FileText, Trash2, Users } from "lucide-react";
-import { apagar, criar, useTabela } from "../../lib/dados";
+import { criar, useTabela } from "../../lib/dados";
+import { apagarComVolta } from "../../lib/lixeira";
 import { dataCurta, hojeISO } from "../../lib/datas";
 import { href } from "../../lib/rotas";
 import type { AnotacaoEmpresa, Companhia } from "../../lib/tipos";
@@ -240,7 +241,7 @@ function Anotacoes({ empresa }: { empresa: Empresa }) {
                 <p className="text-[15px] font-medium">{n.title}</p>
                 {n.body && <p className="mt-0.5 whitespace-pre-wrap text-sm text-suave">{n.body}</p>}
               </div>
-              <button aria-label={`Apagar ${n.title}`} onClick={() => { if (confirm("Apagar esta anotação?")) apagar("investment_notes", n.id).catch((e) => setMsg(e.message)); }}
+              <button aria-label={`Apagar ${n.title}`} onClick={() => apagarComVolta("investment_notes", n.id, "Anotação apagada").catch((e) => setMsg(e.message))}
                       className="grid size-11 shrink-0 place-items-center rounded-lg text-suave hover:bg-lateral hover:text-erro"><Trash2 size={16} /></button>
             </li>
           ))}
