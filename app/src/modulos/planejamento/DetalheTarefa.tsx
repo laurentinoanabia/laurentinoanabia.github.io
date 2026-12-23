@@ -67,7 +67,7 @@ export function DetalheTarefa({ tarefa, subtarefas, aoFechar, aoApagar }:
           {subtarefas.map((s) => (
             <li key={s.id} className="flex items-center gap-2">
               <label className="flex min-h-11 flex-1 items-center gap-3">
-                <input type="checkbox" checked={s.done} className="size-5 accent-[var(--color-azul)]"
+                <input type="checkbox" checked={s.done} className="size-5 accent-[var(--color-destaque)]"
                        onChange={() => tentar(() => atualizar("subtasks", s.id, { done: !s.done }))} />
                 <span className={s.done ? "text-suave line-through" : ""}>{s.title}</span>
               </label>
@@ -78,7 +78,7 @@ export function DetalheTarefa({ tarefa, subtarefas, aoFechar, aoApagar }:
         </ul>
         <form onSubmit={adicionarSub} className="mt-2 flex gap-2">
           <input aria-label="Nova subtarefa" placeholder="Nova subtarefa…" value={nova} onChange={(e) => setNova(e.target.value)}
-                 className="min-h-11 flex-1 rounded-lg border border-borda bg-fundo px-3 text-[15px] outline-none focus:border-azul" />
+                 className="min-h-11 flex-1 rounded-lg border border-borda bg-fundo px-3 text-[15px] outline-none focus:border-destaque" />
           <Botao type="submit" variante="secundario">Adicionar</Botao>
         </form>
       </section>

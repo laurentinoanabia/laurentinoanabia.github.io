@@ -49,7 +49,7 @@ export function Habitos() {
               <tr className="border-b border-borda text-xs text-suave">
                 <th className="px-4 py-2 text-left font-medium">Hábito</th>
                 {dias.map((d) => (
-                  <th key={d} className={`w-12 py-2 font-medium ${d === hoje ? "text-azul" : ""}`}>
+                  <th key={d} className={`w-12 py-2 font-medium ${d === hoje ? "text-destaque" : ""}`}>
                     {new Intl.DateTimeFormat("pt-BR", { weekday: "narrow" }).format(new Date(d + "T12:00"))}<br />{Number(d.slice(8))}
                   </th>
                 ))}
@@ -63,15 +63,15 @@ export function Habitos() {
                 return (
                   <tr key={h.id}>
                     <td className="px-4 py-1">
-                      <button onClick={() => setEdit(h)} className="min-h-11 text-left font-medium hover:text-azul">{h.name}</button>
-                      {seq > 1 && <span className="ml-2 inline-flex items-center gap-0.5 text-xs text-violeta"><Flame size={13} />{seq} dias</span>}
+                      <button onClick={() => setEdit(h)} className="min-h-11 text-left font-medium hover:text-destaque">{h.name}</button>
+                      {seq > 1 && <span className="ml-2 inline-flex items-center gap-0.5 text-xs text-vinho"><Flame size={13} />{seq} dias</span>}
                     </td>
                     {dias.map((d) => {
                       const ok = regs.some((r) => r.habit_id === h.id && r.date === d);
                       return (
                         <td key={d} className="text-center">
                           <button onClick={() => marcar(h, d)} aria-pressed={ok} aria-label={`${h.name} em ${d}`}
-                                  className={`mx-auto grid size-9 place-items-center rounded-lg border ${ok ? "border-ok bg-ok text-white" : "border-borda hover:bg-lateral"}`}>
+                                  className={`mx-auto grid size-9 place-items-center rounded-lg border ${ok ? "border-destaque bg-destaque text-sobre" : "border-borda hover:bg-lateral"}`}>
                             {ok && <Check size={16} strokeWidth={3} />}
                           </button>
                         </td>
@@ -108,7 +108,7 @@ export function Habitos() {
                      onChange={(e) => setEdit({ ...edit, target_per_period: Math.max(1, Number(e.target.value) || 1) })} />
             </div>
             <label className="flex min-h-11 items-center gap-3">
-              <input type="checkbox" className="size-5 accent-[var(--color-azul)]" checked={edit.active}
+              <input type="checkbox" className="size-5 accent-[var(--color-destaque)]" checked={edit.active}
                      onChange={(e) => setEdit({ ...edit, active: e.target.checked })} />
               <span>Ativo (desmarque para pausar sem perder o histórico)</span>
             </label>

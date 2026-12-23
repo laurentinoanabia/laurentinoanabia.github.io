@@ -64,10 +64,10 @@ function Disciplinas() {
               const media = mediaDa(avaliacoes.filter((a) => a.subject_id === d.id));
               return (
                 <a key={d.id} href={href(`/faculdade/d/${d.id}`)}
-                   className="block rounded-xl border border-borda bg-cartao p-4 transition hover:border-azul/60">
+                   className="block rounded-xl border border-borda bg-cartao p-4 transition hover:border-destaque/60">
                   <div className="flex items-start justify-between gap-3">
                     <h4 className="font-medium leading-snug">{d.name}</h4>
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${d.status === "em_andamento" ? "bg-azul/10 text-azul" : "bg-lateral text-suave"}`}>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${d.status === "em_andamento" ? "bg-destaque/10 text-destaque" : "bg-lateral text-suave"}`}>
                       {STATUS_DISCIPLINA[d.status]}
                     </span>
                   </div>
@@ -158,7 +158,7 @@ function Estudo() {
   }
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
       <Cartao titulo="Registrar estudo">
         <form onSubmit={registrar} className="space-y-4">
           <Selecao rotulo="Disciplina" value={f.subject_id} onChange={(e) => setF({ ...f, subject_id: e.target.value })}>
@@ -181,7 +181,7 @@ function Estudo() {
               {[...naSemana.entries()].sort((a, b) => b[1] - a[1]).map(([id, m]) => (
                 <li key={id ?? "sem"} className="text-sm">
                   <div className="flex justify-between"><span className="truncate">{nome(id)}</span><span className="tabular-nums text-suave">{fmtHoras(m)}</span></div>
-                  <div className="mt-1 h-1.5 rounded-full bg-lateral"><div className="h-1.5 rounded-full bg-azul" style={{ width: `${(m / totalSemana) * 100}%` }} /></div>
+                  <div className="mt-1 h-1.5 rounded-full bg-trilho"><div className="h-1.5 rounded-full bg-destaque" style={{ width: `${(m / totalSemana) * 100}%` }} /></div>
                 </li>
               ))}
             </ul>
@@ -216,7 +216,7 @@ function DetalheDisciplina({ id }: { id: string }) {
   const [msg, setMsg] = useState<string | null>(null);
   const d = disciplinas.find((x) => x.id === id);
   if (carregando) return <p className="text-sm text-suave">Carregando…</p>;
-  if (!d) return <Vazio>Disciplina não encontrada. <a className="text-azul" href={href("/faculdade")}>Voltar</a></Vazio>;
+  if (!d) return <Vazio>Disciplina não encontrada. <a className="text-destaque" href={href("/faculdade")}>Voltar</a></Vazio>;
   const avs = avaliacoes.filter((a) => a.subject_id === id).sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999"));
   const media = mediaDa(avs);
   const estudo = sessoes.filter((s) => s.subject_id === id).reduce((t, s) => t + s.minutes, 0);
@@ -235,7 +235,7 @@ function DetalheDisciplina({ id }: { id: string }) {
       <a href={href("/faculdade")} className="inline-flex min-h-11 items-center gap-2 text-sm text-suave hover:text-texto"><ArrowLeft size={16} />Disciplinas</a>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight">{d.name}</h2>
+          <h2 className="titulo">{d.name}</h2>
           <p className="mt-1 text-sm text-suave">{[d.semester, d.code, d.institution, d.workload_hours ? `${d.workload_hours} h` : null, STATUS_DISCIPLINA[d.status]].filter(Boolean).join(" · ")}</p>
         </div>
         <Botao variante="secundario" onClick={() => setEditar(true)}>Editar</Botao>
@@ -258,7 +258,7 @@ function DetalheDisciplina({ id }: { id: string }) {
           <ul className="mb-3 divide-y divide-borda rounded-xl border border-borda bg-cartao">
             {materiais.map((n) => (
               <li key={n.id} className="flex items-center gap-2 px-4">
-                {n.url ? <a href={n.url} target="_blank" rel="noopener noreferrer" className="flex min-h-12 flex-1 items-center gap-2 text-azul hover:underline">{n.title}<ExternalLink size={14} /></a>
+                {n.url ? <a href={n.url} target="_blank" rel="noopener noreferrer" className="flex min-h-12 flex-1 items-center gap-2 text-destaque hover:underline">{n.title}<ExternalLink size={14} /></a>
                        : <span className="flex min-h-12 flex-1 items-center">{n.title}</span>}
                 <button aria-label={`Apagar ${n.title}`} onClick={() => apagar("knowledge_notes", n.id).catch((e) => setMsg(e.message))}
                         className="grid size-10 place-items-center rounded-lg text-suave hover:bg-lateral"><Trash2 size={15} /></button>
@@ -268,14 +268,14 @@ function DetalheDisciplina({ id }: { id: string }) {
         )}
         <form onSubmit={addMaterial} className="grid gap-2 sm:grid-cols-[1fr_1.4fr_auto]">
           <input aria-label="Nome do material" placeholder="Nome (ex.: Lista 2)" value={mat.title} onChange={(e) => setMat({ ...mat, title: e.target.value })}
-                 className="min-h-11 rounded-lg border border-borda bg-fundo px-3 text-[15px] outline-none focus:border-azul" />
+                 className="min-h-11 rounded-lg border border-borda bg-fundo px-3 text-[15px] outline-none focus:border-destaque" />
           <input aria-label="Link" placeholder="Link (Drive, SIGAA, PDF…)" value={mat.url} onChange={(e) => setMat({ ...mat, url: e.target.value })}
-                 className="min-h-11 rounded-lg border border-borda bg-fundo px-3 text-[15px] outline-none focus:border-azul" />
+                 className="min-h-11 rounded-lg border border-borda bg-fundo px-3 text-[15px] outline-none focus:border-destaque" />
           <Botao type="submit" variante="secundario">Adicionar</Botao>
         </form>
         {msg && <div className="mt-2"><Aviso>{msg}</Aviso></div>}
       </section>
-      {d.url && <p className="text-sm"><a className="text-azul hover:underline" href={d.url}>Ver no portfólio público</a></p>}
+      {d.url && <p className="text-sm"><a className="text-destaque hover:underline" href={d.url}>Ver no portfólio público</a></p>}
       {editar && <FormDisciplina disciplina={d} aoFechar={(apagada) => { setEditar(false); if (apagada) location.hash = "#/faculdade"; }} />}
       {aval && <FormAvaliacao avaliacao={aval === "nova" ? undefined : aval} disciplinas={disciplinas} disciplinaInicial={id} aoFechar={() => setAval(null)} />}
     </div>
@@ -286,7 +286,7 @@ export function Faculdade({ rota }: { rota: string }) {
   const det = rota.match(/^\/faculdade\/d\/([\w-]+)$/);
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-semibold tracking-tight">Faculdade e estudos</h1>
+      <h1 className="titulo">Faculdade e estudos</h1>
       {det ? <DetalheDisciplina id={det[1]} /> : (
         <>
           <Abas abas={ABAS} atual={rota} />

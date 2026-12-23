@@ -38,7 +38,7 @@ export function Login() {
     <main className="grid min-h-full place-items-center px-5 py-10">
       <div className="w-full max-w-sm">
         <Marca />
-        <h1 className="mt-8 text-2xl font-semibold tracking-tight">Entrar</h1>
+        <h1 className="titulo mt-8">Entrar</h1>
         <p className="mt-1 text-sm text-suave">Área privada. Só a conta autorizada tem acesso.</p>
         <form onSubmit={entrar} className="mt-6 space-y-4">
           <Campo rotulo="E-mail" type="email" autoComplete="email" required value={email}
@@ -53,7 +53,7 @@ export function Login() {
           </button>
         </form>
         <p className="mt-10 text-center text-sm text-suave">
-          Procurando o portfólio? <a className="text-azul hover:underline" href="/portfolio/">Acesse aqui</a>.
+          Procurando o portfólio? <a className="text-destaque hover:underline" href="/portfolio/">Acesse aqui</a>.
         </p>
       </div>
     </main>

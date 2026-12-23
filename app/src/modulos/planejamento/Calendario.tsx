@@ -64,13 +64,13 @@ export function Calendario({ dia }: { dia?: string }) {
     <button onClick={() => (e.origem === "google" ? setGoogle(e) : setEdit(rascunhoDe(e)))}
             title={e.origem === "google" ? "Da Google Agenda" : undefined}
             className={`block w-full truncate rounded-md px-2 py-1 text-left text-xs font-medium ${e.origem === "google"
-              ? "bg-violeta/12 text-violeta hover:bg-violeta/20" : "bg-azul/12 text-azul hover:bg-azul/20"}`}>
+              ? "border border-contorno text-texto hover:bg-lateral" : "bg-rose text-sobre-rose hover:brightness-95"}`}>
       {!e.all_day && <span className="mr-1 opacity-80">{horaLocal(e.starts_at)}</span>}{e.title}
     </button>
   );
   const ItemTarefa = ({ t }: { t: Tarefa }) => (
-    <a href="#/planejamento" title={`Prazo da tarefa: ${t.title}`}
-       className="flex items-center gap-1 truncate rounded-md border border-dashed border-violeta/50 px-1.5 py-1 text-xs text-violeta">
+    <a href={`#/planejamento/t/${t.id}`} title={`Prazo da tarefa: ${t.title}`}
+       className="flex items-center gap-1 truncate rounded-md border border-dashed border-suave/50 px-1.5 py-1 text-xs text-suave">
       <Square size={11} className="shrink-0" /><span className="truncate">{t.title}</span>
     </a>
   );
@@ -82,12 +82,12 @@ export function Calendario({ dia }: { dia?: string }) {
           <button aria-label="Anterior" onClick={() => setRef(mover(visao, ref, -1))} className="grid size-11 place-items-center rounded-lg hover:bg-lateral"><ChevronLeft size={20} /></button>
           <button aria-label="Próximo" onClick={() => setRef(mover(visao, ref, 1))} className="grid size-11 place-items-center rounded-lg hover:bg-lateral"><ChevronRight size={20} /></button>
         </div>
-        <h3 className="mr-auto text-lg font-semibold">{tituloDaVisao(visao, ref)}</h3>
+        <h2 className="secao mr-auto">{tituloDaVisao(visao, ref)}</h2>
         <Botao variante="secundario" onClick={() => setRef(hoje)}>Hoje</Botao>
         <div role="tablist" aria-label="Visão" className="flex rounded-lg border border-borda p-0.5">
           {(["dia", "semana", "mes"] as Visao[]).map((v) => (
             <button key={v} role="tab" aria-selected={visao === v} onClick={() => setVisao(v)}
-                    className={`min-h-10 rounded-md px-3 text-sm ${visao === v ? "bg-cartao font-medium shadow-sm" : "text-suave"}`}>
+                    className={`min-h-10 rounded-md px-3 text-sm ${visao === v ? "bg-rose font-semibold text-sobre-rose" : "text-suave"}`}>
               {{ dia: "Dia", semana: "Semana", mes: "Mês" }[v]}
             </button>
           ))}
@@ -111,7 +111,7 @@ export function Calendario({ dia }: { dia?: string }) {
               return (
                 <div key={d} className={`min-h-24 min-w-0 border-b border-r border-borda p-1.5 ${fora ? "bg-lateral/50" : ""}`}>
                   <button onClick={() => { setRef(d); setVisao("dia"); }} aria-label={`Abrir ${d}`}
-                          className={`mb-1 grid size-7 place-items-center rounded-full text-xs ${d === hoje ? "bg-azul font-semibold text-white dark:text-[#0f1115]" : fora ? "text-suave/60" : "text-suave"}`}>
+                          className={`mb-1 grid size-7 place-items-center rounded-full text-xs ${d === hoje ? "bg-destaque font-semibold text-sobre" : fora ? "text-suave/60" : "text-suave"}`}>
                     {Number(d.slice(8))}
                   </button>
                   <div className="space-y-1">
@@ -131,7 +131,7 @@ export function Calendario({ dia }: { dia?: string }) {
             const [a, m, dd] = d.split("-").map(Number);
             return (
               <section key={d} className="min-w-0 rounded-xl border border-borda bg-cartao p-3">
-                <h4 className={`mb-2 text-sm font-semibold ${d === hoje ? "text-azul" : ""}`}>
+                <h4 className={`mb-2 text-sm font-semibold ${d === hoje ? "text-destaque" : ""}`}>
                   {new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "numeric" }).format(new Date(a, m - 1, dd))}
                 </h4>
                 <div className="space-y-1.5">
@@ -162,7 +162,7 @@ export function Calendario({ dia }: { dia?: string }) {
             <Campo rotulo="Título" required value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} />
             <Campo rotulo="Data" type="date" required value={edit.data} onChange={(e) => setEdit({ ...edit, data: e.target.value })} />
             <label className="flex min-h-11 items-center gap-3">
-              <input type="checkbox" className="size-5 accent-[var(--color-azul)]" checked={edit.all_day}
+              <input type="checkbox" className="size-5 accent-[var(--color-destaque)]" checked={edit.all_day}
                      onChange={(e) => setEdit({ ...edit, all_day: e.target.checked })} />
               <span>Dia inteiro</span>
             </label>

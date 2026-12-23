@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import { lerSecoes, type Secao } from "../modulos/visao/visao-logica";
 import { aplicarTema, seguirSistema, temaSalvo, type Tema } from "./tema";
 
 export type Perfil = { display_name: string | null; course: string | null; institution: string | null };
@@ -11,9 +12,11 @@ type Estado = {
   perfil: Perfil | null;
   tema: Tema;
   recolhida: boolean;
+  secoes: Secao[];
   erroSync: string | null;
   mudarTema: (t: Tema) => void;
   mudarRecolhida: (v: boolean) => void;
+  mudarSecoes: (s: Secao[]) => void;
   salvarPerfil: (p: Perfil) => Promise<string | null>;
   sair: (todos?: boolean) => Promise<void>;
 };
@@ -27,6 +30,7 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [tema, setTema] = useState<Tema>(temaSalvo);
   const [recolhida, setRecolhida] = useState(() => localStorage.getItem(CHAVE_RECOLHIDA) === "1");
+  const [secoes, setSecoes] = useState<Secao[]>(() => lerSecoes(null));
   const [erroSync, setErroSync] = useState<string | null>(null);
   const temaRef = useRef(tema);
   temaRef.current = tema;
@@ -47,7 +51,7 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
     let vivo = true;
     (async () => {
       const [pr, pf] = await Promise.all([
-        supabase.from("user_preferences").select("theme, sidebar_collapsed").maybeSingle(),
+        supabase.from("user_preferences").select("theme, sidebar_collapsed, dashboard_sections").maybeSingle(),
         supabase.from("profiles").select("display_name, course, institution").maybeSingle(),
       ]);
       if (!vivo) return;
@@ -56,6 +60,7 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
       if (pr.data) {
         aplicarTema(pr.data.theme as Tema); setTema(pr.data.theme as Tema);
         setRecolhida(pr.data.sidebar_collapsed);
+        setSecoes(lerSecoes(pr.data.dashboard_sections));
         localStorage.setItem(CHAVE_RECOLHIDA, pr.data.sidebar_collapsed ? "1" : "0");
       }
       setPerfil(pf.data ?? { display_name: null, course: null, institution: null });
@@ -78,6 +83,10 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
     void gravarPreferencia({ sidebar_collapsed: v });
   }, [gravarPreferencia]);
 
+  const mudarSecoes = useCallback((s: Secao[]) => {
+    setSecoes(s); void gravarPreferencia({ dashboard_sections: s });
+  }, [gravarPreferencia]);
+
   const salvarPerfil = useCallback(async (p: Perfil) => {
     if (!supabase || !sessao) return "Sem conexão com o banco.";
     const { error } = await supabase.from("profiles").upsert({ user_id: sessao.user.id, ...p });
@@ -90,7 +99,7 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <Ctx.Provider value={{ carregando, sessao, perfil, tema, recolhida, erroSync, mudarTema, mudarRecolhida,
+    <Ctx.Provider value={{ carregando, sessao, perfil, tema, recolhida, secoes, erroSync, mudarTema, mudarRecolhida, mudarSecoes,
                            salvarPerfil, sair }}>
       {children}
     </Ctx.Provider>

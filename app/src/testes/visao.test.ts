@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { buscar, combina, normalizar } from "../lib/busca";
-import type { Avaliacao, Disciplina, Evento, Habito, RegistroHabito, SessaoEstudo, Tarefa } from "../lib/tipos";
-import { agenda, habitosDeHoje, minutosDaSemana, proximasAvaliacoes, tarefasDeHoje } from "../modulos/visao/visao-logica";
+import type { Avaliacao, Disciplina, Evento, Habito, Nota, RegistroHabito, SessaoEstudo, Tarefa } from "../lib/tipos";
+import {
+  agenda, blocosDoDia, caixaDeEntrada, concluidasPorSemana, faixaDeHoras, habitosDeHoje, lerSecoes, minutosDaSemana, PRIORIZAR,
+  proximasAvaliacoes, proximoCompromisso, resumoDoDia, tarefasDeHoje,
+} from "../modulos/visao/visao-logica";
 
 const T = (p: Partial<Tarefa>): Tarefa => ({ id: crypto.randomUUID(), title: "t", description: null, status: "nao_iniciada", priority: "media",
   due_date: null, due_time: null, recurrence: null, project_id: null, subject_id: null, completed_at: null, created_at: "2026-12-01", updated_at: "", ...p });
@@ -81,5 +84,64 @@ describe("Busca global", () => {
       ["Disciplina", "/faculdade/d/d1"], ["Avaliação", "/faculdade/d/d1"], ["Material", "/faculdade/d/d1"],
     ]);
     expect(buscar("", { tarefas: [], eventos: [], habitos: [], disciplinas: [], avaliacoes: [], notas: [], diaDe: String })).toEqual([]);
+  });
+});
+
+describe("Hoje", () => {
+  it("prioridades: urgência primeiro, depois o prazo mais antigo", () => {
+    const l = [T({ title: "b", due_date: hoje }), T({ title: "a", due_date: "2026-12-10" }), T({ title: "u", due_date: hoje, priority: "urgente" })];
+    expect(l.sort(PRIORIZAR).map((t) => t.title)).toEqual(["u", "a", "b"]);
+  });
+
+  it("resumo: singular, plural, atrasadas e próximo compromisso", () => {
+    const aula = E({ title: "Aula", starts_at: loc(hoje, "14:00") });
+    expect(resumoDoDia(3, 1, aula)).toBe("Você tem 3 tarefas até hoje, 1 atrasada. O próximo compromisso é “Aula”, às 14:00.");
+    expect(resumoDoDia(1, 0, null)).toBe("Você tem 1 tarefa até hoje. Nenhum outro compromisso com hora marcada hoje.");
+    expect(resumoDoDia(0, 0, null)).toMatch(/^Nenhuma tarefa pendente até hoje\./);
+  });
+
+  it("próximo compromisso: ignora os que já começaram, dia inteiro e outros dias", () => {
+    const evs = [E({ title: "tarde", starts_at: loc(hoje, "16:00") }), E({ title: "cedo", starts_at: loc(hoje, "08:00") }), E({ title: "seguinte", starts_at: loc(hoje, "11:00") }),
+      E({ title: "feriado", all_day: true, starts_at: loc(hoje, "23:00") }), E({ title: "amanhã", starts_at: loc("2026-12-17", "07:00") })];
+    expect(proximoCompromisso(evs, new Date(loc(hoje, "10:00")))?.title).toBe("seguinte");
+    expect(proximoCompromisso(evs, new Date(loc(hoje, "17:00")))).toBeNull();
+  });
+
+  it("horários: sobrepostos dividem a largura, os outros ocupam tudo", () => {
+    const bs = blocosDoDia([
+      E({ id: "a", starts_at: loc(hoje, "08:00"), ends_at: loc(hoje, "10:00") }), E({ id: "b", starts_at: loc(hoje, "09:00"), ends_at: loc(hoje, "11:00") }),
+      E({ id: "c", starts_at: loc(hoje, "10:00"), ends_at: loc(hoje, "11:00") }), E({ id: "d", starts_at: loc(hoje, "14:00"), ends_at: loc(hoje, "14:10") }),
+    ], hoje);
+    expect(bs.map((b) => [b.evento.id, b.col, b.cols])).toEqual([["a", 0, 2], ["b", 1, 2], ["c", 0, 2], ["d", 0, 1]]);
+    expect(bs[3].fim - bs[3].ini).toBe(60);
+  });
+
+  it("horários: evento que atravessa a noite é cortado no dia, e a régua estica", () => {
+    const e = E({ starts_at: loc("2026-12-15", "22:00"), ends_at: loc(hoje, "05:30") });
+    const [b] = blocosDoDia([e], hoje);
+    expect([b.ini, b.fim]).toEqual([0, 330]);
+    expect(faixaDeHoras([b])).toEqual({ de: 0, ate: 22 });
+    const [noite] = blocosDoDia([E({ starts_at: loc(hoje, "23:30") })], hoje);
+    expect(noite.fim).toBe(1440);
+    expect(faixaDeHoras([])).toEqual({ de: 7, ate: 22 });
+  });
+
+  it("evolução: conta conclusões por semana e ignora reabertas e antigas", () => {
+    const c = (d: string, status: Tarefa["status"] = "concluida") => T({ status, completed_at: loc(d, "23:30") });
+    const r = concluidasPorSemana([c("2026-12-14"), c(hoje), c("2026-12-13"), c("2026-01-01"), c(hoje, "nao_iniciada")], hoje, 3);
+    expect(r).toEqual([{ inicio: "2026-11-30", total: 0 }, { inicio: "2026-12-07", total: 1 }, { inicio: "2026-12-14", total: 2 }]);
+  });
+
+  it("caixa de entrada: só notas soltas, a mais nova primeiro", () => {
+    const N = (p: Partial<Nota>) => ({ id: "n", title: "n", body: null, url: null, kind: "nota", favorite: false, project_id: null, subject_id: null, legacy_id: null, created_at: "", ...p }) as Nota;
+    expect(caixaDeEntrada([N({ title: "1", created_at: "2026-12-01" }), N({ title: "2", created_at: "2026-12-02" }), N({ subject_id: "d1" }), N({ project_id: "p1" })])
+      .map((n) => n.title)).toEqual(["2", "1"]);
+  });
+
+  it("blocos da página: respeita o salvo, ignora desconhecidos e repetidos, acrescenta os novos", () => {
+    expect(lerSecoes(null).every((s) => s.visivel)).toBe(true);
+    const r = lerSecoes([{ id: "estudo", visivel: false }, { id: "toString" }, { id: "estudo", visivel: true }, null, "x", { id: "semana" }]);
+    expect(r.slice(0, 2)).toEqual([{ id: "estudo", visivel: false }, { id: "semana", visivel: true }]);
+    expect(r).toHaveLength(lerSecoes(null).length);
   });
 });

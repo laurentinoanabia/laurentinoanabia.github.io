@@ -16,7 +16,7 @@ const ABAS = [
 ];
 
 const COR_STATUS: Record<string, string> = {
-  publicado: "bg-ok/15 text-ok", enviado: "bg-azul/10 text-azul", "revisão": "bg-violeta/15 text-violeta",
+  publicado: "bg-ok/15 text-ok", enviado: "bg-rose text-sobre-rose", "revisão": "ring-1 ring-inset ring-contorno text-vinho",
   rascunho: "bg-lateral text-suave", "—": "bg-lateral text-suave",
 };
 function Selo({ status }: { status: string | null }) {
@@ -29,7 +29,7 @@ function Var({ v }: { v: number | null }) {
 }
 
 function Externo({ url, children }: { url: string; children: ReactNode }) {
-  return <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1.5 text-sm text-azul hover:underline">{children}<ExternalLink size={13} /></a>;
+  return <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1.5 text-sm text-destaque hover:underline">{children}<ExternalLink size={13} /></a>;
 }
 
 /* Rotas: /sala (carteira), /sala/atividades, /sala/e/<TICKER> (empresa). */
@@ -41,7 +41,7 @@ export function Sala({ rota }: { rota: string }) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Sala de Ações</h1>
+        <h1 className="titulo">Sala de Ações</h1>
         <p className="mt-1 text-sm text-suave">Setor Básico · dados do repositório da Sala{dados?.atualizado_em && <>, atualizado em {fmtDataBR(dados.atualizado_em.slice(0, 10))}</>}.</p>
       </div>
       {erro && <Aviso>{erro}</Aviso>}
@@ -63,11 +63,11 @@ function Carteira({ dados }: { dados: DadosSala }) {
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-xl border border-borda bg-cartao p-4">
-          <p className="text-sm text-suave">Empresas</p><p className="mt-1 text-2xl font-semibold">{dados.empresas.length}</p>
+          <p className="text-sm text-suave">Empresas</p><p className="mt-1 font-serif text-4xl leading-none">{dados.empresas.length}</p>
           <p className="text-xs text-suave">{dados.subsetores.length} subsetores</p>
         </div>
         <div className="rounded-xl border border-borda bg-cartao p-4">
-          <p className="text-sm text-suave">Com boletim</p><p className="mt-1 text-2xl font-semibold">{comBoletim}</p>
+          <p className="text-sm text-suave">Com boletim</p><p className="mt-1 font-serif text-4xl leading-none">{comBoletim}</p>
           <p className="text-xs text-suave">pelo menos um PDF publicado</p>
         </div>
         <div className="col-span-2 rounded-xl border border-borda bg-cartao p-4">
@@ -116,7 +116,7 @@ function Atividades({ dados }: { dados: DadosSala }) {
       <div className="flex flex-wrap gap-2">
         {["todas", ...areas].map((a) => (
           <button key={a} onClick={() => setArea(a)} aria-pressed={area === a}
-                  className={`min-h-10 rounded-full border px-4 text-sm ${area === a ? "border-azul bg-azul/10 font-medium text-azul" : "border-borda text-suave hover:text-texto"}`}>
+                  className={`min-h-10 rounded-full border px-4 text-sm ${area === a ? "border-destaque bg-destaque font-semibold text-sobre" : "border-borda text-suave hover:text-texto"}`}>
             {a === "todas" ? "Todas" : a}
           </button>
         ))}
@@ -127,7 +127,7 @@ function Atividades({ dados }: { dados: DadosSala }) {
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-suave">
               <span>{fmtDataBR(a.data)}</span><span>{a.area}</span><span>{a.tipo}</span>
               {a.equipe && <span className="inline-flex items-center gap-1"><Users size={13} />em equipe</span>}
-              <span className={a.status === "concluída" ? "text-ok" : "text-violeta"}>{a.status}</span>
+              <span className={a.status === "concluída" ? "text-ok" : "text-vinho"}>{a.status}</span>
             </div>
             <h3 className="mt-1.5 text-[15px] font-semibold">{a.titulo}</h3>
             <p className="mt-1 text-sm text-suave">{a.resumo}</p>
@@ -141,14 +141,14 @@ function Atividades({ dados }: { dados: DadosSala }) {
 
 function DetalheEmpresa({ dados, ticker }: { dados: DadosSala; ticker: string }) {
   const e = dados.empresas.find((x) => x.ticker === ticker);
-  if (!e) return <Vazio>Empresa {ticker} não está na carteira do Setor Básico. <a className="text-azul" href={href("/sala")}>Voltar</a></Vazio>;
+  if (!e) return <Vazio>Empresa {ticker} não está na carteira do Setor Básico. <a className="text-destaque" href={href("/sala")}>Voltar</a></Vazio>;
   const b = ultimoBoletim(e);
   return (
     <div className="space-y-5">
       <a href={href("/sala")} className="inline-flex min-h-10 items-center gap-1.5 text-sm text-suave hover:text-texto"><ArrowLeft size={16} />Carteira</a>
       <header>
         <p className="text-sm text-suave">{e.subsetor}{e.segmento && ` · ${e.segmento}`}</p>
-        <h2 className="text-2xl font-semibold tracking-tight">{e.ticker} · {e.empresa}</h2>
+        <h2 className="titulo">{e.ticker} · {e.empresa}</h2>
       </header>
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <Cartao titulo="Preços registrados" descricao="Só preços com data e fonte. Nada aqui é cotação de hoje.">
@@ -175,9 +175,9 @@ function DetalheEmpresa({ dados, ticker }: { dados: DadosSala; ticker: string })
             <ul className="divide-y divide-borda">
               {e.boletins.map((x) => (
                 <li key={x.periodo}>
-                  <a href={x.url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-3 py-1.5 hover:text-azul">
-                    <FileText size={17} className="shrink-0 text-azul" /><span className="flex-1 text-[15px]">{e.ticker} · {x.periodo}</span>
-                    {x.em_revisao && <span className="text-xs text-violeta">em revisão</span>}<ExternalLink size={13} className="text-suave" />
+                  <a href={x.url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-3 py-1.5 hover:text-destaque">
+                    <FileText size={17} className="shrink-0 text-destaque" /><span className="flex-1 text-[15px]">{e.ticker} · {x.periodo}</span>
+                    {x.em_revisao && <span className="text-xs text-vinho">em revisão</span>}<ExternalLink size={13} className="text-suave" />
                   </a>
                 </li>
               ))}

@@ -9,11 +9,20 @@ Supabase, protegidos por Row Level Security (RLS). O plano completo está no doc
 ```
 app/                    React + TypeScript + Vite + Tailwind (o app)
   src/lib/              sessão, tema, rotas (#/...), cliente Supabase, exportação
-  src/componentes/      casca (barra lateral), login, tela de "não conectado"
+  src/componentes/      casca (barra lateral no computador, inferior no celular), captura, recados com "Desfazer", login, tela de "não conectado"
   src/modulos/          um arquivo por módulo; MODULOS em lib/modulos.ts liga cada um quando fica pronto
 supabase/migrations/    SQL do banco (tabelas, RLS, Storage), na ordem em que é aplicado
 supabase/testes/        testes de segurança: sobem um Postgres temporário e tentam invadir os dados
 ```
+
+### Visual, navegação e página Hoje
+
+As cores e fontes ficam em `src/estilo.css` (tokens; o modo escuro troca só os valores). A navegação sai de
+`lib/modulos.ts`: módulos por área da vida, um só item aceso por vez, e só aparece o que tem `pronto: true`.
+Na página Hoje, prioridades, hábitos e compromissos são fixos; os outros blocos ela liga, desliga e ordena em
+"Ajustar página", salvo em `user_preferences.dashboard_sections`. Bloco novo: entrada em `SECOES`
+(`modulos/visao/visao-logica.ts`) e o conteúdo em `VisaoGeral.tsx`. "Ideia" na captura vira uma nota solta em
+`knowledge_notes` (sem disciplina nem projeto), que aparece na caixa de entrada.
 
 ### Importar do Meu Ano 2027
 
@@ -47,7 +56,7 @@ que o `ferramentas/gerar.py` monta do repositório Sala_de_acoes (`ferramentas/h
 
 ## Google Agenda (opcional, uma vez)
 
-O Calendário mostra, em violeta e só para leitura, os eventos da sua Google Agenda. Quem lê é a função
+O Calendário e a página Hoje mostram, com contorno (os do app são rosé) e só para leitura, os eventos da sua Google Agenda. Quem lê é a função
 `supabase/functions/agenda-google` (no Supabase, não no navegador), a cada vez que você abre o calendário:
 nada é copiado para o banco, então o que você muda no Google aparece aqui na hora, sem rotina agendada.
 Sem a função instalada, o calendário funciona como antes.

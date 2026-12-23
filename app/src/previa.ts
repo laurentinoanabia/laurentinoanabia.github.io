@@ -14,6 +14,11 @@ export function semear() {
                   project_id: null, subject_id: null, completed_at: null, created_at: c, updated_at: c, ...t }));
   semearPrevia("tasks", tarefas);
   semearPrevia("subtasks", [0, 1, 2].map((i) => ({ id: id(), task_id: tarefas[2].id, title: `Exemplo: parte ${i + 1}`, done: i === 0, position: i, created_at: c })));
+  // Concluídas nas últimas semanas, para o gráfico da página Hoje ter o que mostrar na prévia.
+  [3, 5, 2, 6, 4, 7, 5].forEach((q, s) => { for (let i = 0; i < q; i++) tarefas.push({ ...tarefas[4], id: id(), title: `Exemplo: concluída ${s}.${i}`,
+    status: "concluida", completed_at: new Date(somarDias(h, -7 * (s + 1)) + "T12:00").toISOString() as never }); });
+  semearPrevia("knowledge_notes", ["Exemplo: tema para o seminário", "Exemplo: curso de SQL para olhar"].map((title) => ({ id: id(), title, body: null, url: null,
+    kind: "nota", favorite: false, project_id: null, subject_id: null, legacy_id: null, created_at: c })));
   const ev = (d: string, hi: string, hf: string, title: string) =>
     ({ id: id(), title, starts_at: new Date(`${d}T${hi}`).toISOString(), ends_at: new Date(`${d}T${hf}`).toISOString(),
        all_day: false, location: null, notes: null, recurrence: null, subject_id: null, project_id: null, created_at: c });
