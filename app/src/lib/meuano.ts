@@ -18,6 +18,9 @@ type DisciplinaMA = {
 type Periodo = { id?: string; nome?: string };
 type HabitoMA = { id?: string; nome?: string; icone?: string; metaSemanal?: number; registros?: Record<string, unknown> };
 type EmpresaMA = { ticker?: string; empresa?: string; subsetor?: string; obs?: string; status?: string; proximoResultado?: string };
+type MetaMA = { id?: string; titulo?: string; descricao?: string; tipo?: string; prazo?: string; unidade?: string; atual?: number | string; alvo?: number | string;
+  etapas?: { texto?: string; feito?: boolean }[]; concluida?: boolean };
+type ObjetivoMA = { id?: string; trimestre?: number; titulo?: string; metaId?: string; feito?: boolean };
 type NoticiaMA = { id?: string; ticker?: string; data?: string; texto?: string; link?: string };
 
 export type BackupMeuAno = {
@@ -25,6 +28,7 @@ export type BackupMeuAno = {
   agenda?: Agenda[]; habitos?: HabitoMA[];
   faculdade?: { periodoAtual?: string; instituicao?: string; periodos?: Periodo[]; disciplinas?: DisciplinaMA[] };
   acoes?: { empresas?: EmpresaMA[]; noticias?: NoticiaMA[] };
+  metas?: MetaMA[]; objetivos?: ObjetivoMA[];
   [secao: string]: unknown;
 };
 
@@ -49,6 +53,7 @@ export type Existentes = {
   notas: { subject_id: string | null; title: string }[];
   empresas: { id: string; ticker: string }[];
   notasEmpresa: { company_id: string | null; date: string; title: string }[];
+  metas: { title: string; horizon: string; period_start: string | null }[];
 };
 
 type Campos = Record<string, unknown>;
@@ -60,6 +65,7 @@ export type Plano = {
   habitos: { chave: string; existenteId: string | null; criar: Campos | null; datas: string[] }[];
   empresas: { ticker: string; existenteId: string | null; criar: Campos | null }[];
   notasEmpresa: { ticker: string | null; campos: Campos }[];
+  metas: { campos: Campos; etapas: Campos[] }[];
   /** Seções do backup que ficam só no arquivo privado por enquanto (sem módulo no ANA OS). */
   soArquivo: { secao: string; itens: number }[];
   jaExistiam: number;
@@ -88,7 +94,6 @@ function contarSoArquivo(b: BackupMeuAno): { secao: string; itens: number }[] {
   const listas = (b.listas ?? {}) as Record<string, unknown>;
   const rev = (b.revisoes ?? {}) as Record<string, unknown>;
   const secoes: [string, number][] = [
-    ["Metas", n(b.metas)], ["Objetivos do trimestre", n(b.objetivos)],
     // As 8 áreas sempre existem no Meu Ano; só contam as que têm visão ou nota preenchida.
     ["Áreas da vida (notas e visão)", (Array.isArray(b.areas) ? b.areas : []).filter((a: { visao?: string; notas?: object }) =>
       (a?.visao ?? "").trim() || n(a?.notas)).length],
@@ -102,7 +107,7 @@ function contarSoArquivo(b: BackupMeuAno): { secao: string; itens: number }[] {
 }
 
 export function planejar(b: BackupMeuAno, ex: Existentes): Plano {
-  const p: Plano = { disciplinas: [], avaliacoes: [], materiais: [], eventos: [], habitos: [], empresas: [], notasEmpresa: [], soArquivo: contarSoArquivo(b), jaExistiam: 0 };
+  const p: Plano = { disciplinas: [], avaliacoes: [], materiais: [], eventos: [], habitos: [], empresas: [], notasEmpresa: [], metas: [], soArquivo: contarSoArquivo(b), jaExistiam: 0 };
 
   /* Faculdade */
   const fac = b.faculdade ?? {};
@@ -211,6 +216,31 @@ export function planejar(b: BackupMeuAno, ex: Existentes): Plano {
     p.empresas.push({ ticker: t, existenteId: null, criar: { ticker: t, name: texto(e?.empresa) ?? t, sector: "Setor Básico", subsector: texto(e?.subsetor) } });
   }
   for (const [t, id] of tickers) p.empresas.push({ ticker: t, existenteId: id, criar: null });
+
+  /* Metas do ano e objetivos do trimestre. O app antigo é só de 2027; repetida = mesmo nome no mesmo horizonte e período. */
+  const nomeMeta = new Map((b.metas ?? []).map((m) => [m.id, texto(m.titulo)]));
+  const porMeta = (titulo: string, horizon: string, inicio: string | null, campos: Campos, etapas: Campos[]) => {
+    if (ex.metas.some((x) => normalizar(x.title) === normalizar(titulo) && x.horizon === horizon && (horizon === "anual" || x.period_start === inicio))) { p.jaExistiam++; return; }
+    p.metas.push({ campos: { title: titulo, horizon, period_start: inicio, ...campos }, etapas });
+  };
+  for (const m of b.metas ?? []) {
+    const titulo = texto(m.titulo);
+    if (!titulo) continue;
+    const alvo = numero(m.alvo), atual = numero(m.atual) ?? 0, numerica = m.tipo === "numerica" && alvo !== null && alvo > 0;
+    const etapas = (m.tipo === "etapas" ? m.etapas ?? [] : []).filter((e) => texto(e.texto)).map((e, position) => ({ title: texto(e.texto), done: !!e.feito, position }));
+    const pronta = numerica ? atual >= alvo : etapas.length ? etapas.every((e) => e.done) : !!m.concluida;
+    porMeta(titulo, "anual", null, {
+      description: [texto(m.descricao), numerica ? `No Meu Ano: ${atual} de ${alvo}${texto(m.unidade) ? ` ${texto(m.unidade)}` : ""}`.replace(/\./g, ",") : null].filter(Boolean).join("\n") || null,
+      period_end: m.prazo && ISO.test(m.prazo) ? m.prazo : null, status: pronta ? "concluida" : "ativa",
+    }, etapas);
+  }
+  const TRIMESTRES: Record<number, [string, string]> = { 1: ["2027-01-01", "2027-03-31"], 2: ["2027-04-01", "2027-06-30"], 3: ["2027-07-01", "2027-09-30"], 4: ["2027-10-01", "2027-12-31"] };
+  for (const o of b.objetivos ?? []) {
+    const titulo = texto(o.titulo), t = TRIMESTRES[Number(o.trimestre)];
+    if (!titulo || !t) continue;
+    const mae = o.metaId ? nomeMeta.get(o.metaId) : null;
+    porMeta(titulo, "trimestral", t[0], { description: mae ? `Parte da meta: ${mae}` : null, period_end: t[1], status: o.feito ? "concluida" : "ativa" }, []);
+  }
   return p;
 }
 
@@ -225,6 +255,7 @@ export function resumo(p: Plano) {
     habitos: p.habitos.filter((h) => h.criar).length,
     registrosHabito: p.habitos.reduce((s, h) => s + h.datas.length, 0),
     notasSala: p.notasEmpresa.length,
+    metas: p.metas.length,
   };
 }
 
@@ -258,5 +289,11 @@ export async function executar(p: Plano, g: Gravar, progresso: (texto: string) =
   const emp = new Map<string, string>();
   for (const e of p.empresas) emp.set(e.ticker, e.existenteId ?? (await g.criar<{ id: string }>("companies", e.criar!)).id);
   for (const n of p.notasEmpresa) await g.criar("investment_notes", { ...n.campos, company_id: n.ticker ? emp.get(n.ticker) ?? null : null });
+  i = 0;
+  for (const m of p.metas) {
+    progresso(`Metas ${++i}/${p.metas.length}`);
+    const goal_id = (await g.criar<{ id: string }>("goals", m.campos)).id;
+    for (const e of m.etapas) await g.criar("goal_milestones", { ...e, goal_id });
+  }
   progresso("Pronto.");
 }

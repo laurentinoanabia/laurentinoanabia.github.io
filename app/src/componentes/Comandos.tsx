@@ -3,7 +3,7 @@ import { Search } from "lucide-react";
 import { useTabela } from "../lib/dados";
 import { buscar, type Resultado } from "../lib/busca";
 import { href } from "../lib/rotas";
-import type { Avaliacao, Disciplina, Evento, Habito, Nota, Tarefa } from "../lib/tipos";
+import type { Avaliacao, Disciplina, Evento, Habito, Meta, Nota, Projeto, Tarefa } from "../lib/tipos";
 import { diaLocal } from "../modulos/planejamento/calendario-logica";
 import { useSala } from "../modulos/sala/sala-logica";
 import { useCamada } from "../lib/foco";
@@ -48,13 +48,15 @@ export function Busca({ aoFechar }: { aoFechar: () => void }) {
   const disciplinas = useTabela<Disciplina>("academic_subjects", "name");
   const avaliacoes = useTabela<Avaliacao>("academic_assessments", "date");
   const notas = useTabela<Nota>("knowledge_notes");
+  const projetos = useTabela<Projeto>("projects");
+  const metas = useTabela<Meta>("goals");
   const { dados: sala } = useSala();
-  const erro = [tarefas, eventos, habitos, disciplinas, avaliacoes, notas].find((t) => t.erro)?.erro;
+  const erro = [tarefas, eventos, habitos, disciplinas, avaliacoes, notas, projetos, metas].find((t) => t.erro)?.erro;
 
   const res: Resultado[] = useMemo(() => buscar(q, {
     tarefas: tarefas.itens, eventos: eventos.itens, habitos: habitos.itens, disciplinas: disciplinas.itens,
-    avaliacoes: avaliacoes.itens, notas: notas.itens, diaDe: diaLocal, sala: sala ?? undefined,
-  }), [q, tarefas.itens, eventos.itens, habitos.itens, disciplinas.itens, avaliacoes.itens, notas.itens, sala]);
+    avaliacoes: avaliacoes.itens, notas: notas.itens, projetos: projetos.itens, metas: metas.itens, diaDe: diaLocal, sala: sala ?? undefined,
+  }), [q, tarefas.itens, eventos.itens, habitos.itens, disciplinas.itens, avaliacoes.itens, notas.itens, projetos.itens, metas.itens, sala]);
   useEffect(() => setSel(0), [q]);
   useEffect(() => { lista.current?.querySelector(`[data-i="${sel}"]`)?.scrollIntoView({ block: "nearest" }); }, [sel]);
 
@@ -64,7 +66,7 @@ export function Busca({ aoFechar }: { aoFechar: () => void }) {
     <Caixa rotulo="Buscar" aoFechar={aoFechar}>
       <label className="flex items-center gap-3 border-b border-borda px-4">
         <Search size={18} className="shrink-0 text-suave" />
-        <input autoFocus aria-label="Buscar em tudo" placeholder="Buscar tarefas, eventos, disciplinas, empresas…" value={q}
+        <input autoFocus aria-label="Buscar em tudo" placeholder="Buscar tarefas, projetos, notas, disciplinas…" value={q}
                onChange={(e) => setQ(e.target.value)}
                onKeyDown={(e) => {
                  if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(s + 1, res.length - 1)); }
@@ -75,7 +77,7 @@ export function Busca({ aoFechar }: { aoFechar: () => void }) {
       </label>
       <div className="max-h-[60vh] overflow-y-auto">
         {erro && <p className="px-4 py-3"><Aviso>{erro}</Aviso></p>}
-        {!q.trim() ? <p className="px-4 py-6 text-sm text-suave">Procura no que já está salvo: tarefas, eventos, hábitos, disciplinas, avaliações, materiais e a Sala de Ações.</p>
+        {!q.trim() ? <p className="px-4 py-6 text-sm text-suave">Procura no que já está salvo: tarefas, projetos, metas, notas, eventos, hábitos, disciplinas, avaliações, materiais e a Sala de Ações.</p>
           : res.length === 0 ? <p className="px-4 py-6 text-sm text-suave">Nada encontrado para “{q.trim()}”.</p>
           : (
             <ul ref={lista} className="p-2">

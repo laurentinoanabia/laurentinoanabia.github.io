@@ -17,8 +17,29 @@ export function semear() {
   // Concluídas nas últimas semanas, para o gráfico da página Hoje ter o que mostrar na prévia.
   [3, 5, 2, 6, 4, 7, 5].forEach((q, s) => { for (let i = 0; i < q; i++) tarefas.push({ ...tarefas[4], id: id(), title: `Exemplo: concluída ${s}.${i}`,
     status: "concluida", completed_at: new Date(somarDias(h, -7 * (s + 1)) + "T12:00").toISOString() as never }); });
-  semearPrevia("knowledge_notes", ["Exemplo: tema para o seminário", "Exemplo: curso de SQL para olhar"].map((title) => ({ id: id(), title, body: null, url: null,
-    kind: "nota", favorite: false, project_id: null, subject_id: null, legacy_id: null, created_at: c })));
+  const criarNotas: Record<string, unknown>[] = ["Exemplo: tema para o seminário", "Exemplo: curso de SQL para olhar"].map((title) => ({ id: id(), title, body: null, url: null,
+    kind: "nota", favorite: false, project_id: null, subject_id: null, legacy_id: null, created_at: c }));
+  semearPrevia("knowledge_notes", criarNotas as never);
+  const proj = [
+    { title: "Exemplo: boletim do setor", summary: "Publicar a análise do trimestre em equipe.", category: "profissionais", status: "em_andamento", ended_on: somarDias(h, 18), favorite: true },
+    { title: "Exemplo: painel em Power BI", summary: null, category: "programacao", status: "em_andamento", ended_on: null, favorite: false },
+    { title: "Exemplo: artigo de iniciação", summary: "Escolher tema e orientação.", category: "pesquisa", status: "ideia", ended_on: null, favorite: false },
+  ].map((p) => ({ id: id(), started_on: somarDias(h, -20), url: null, legacy_id: null, created_at: c, ...p }));
+  semearPrevia("projects", proj);
+  [2, 3, 8, 9, 10].forEach((i, k) => Object.assign(tarefas[i], { project_id: proj[k === 1 ? 1 : 0].id }));
+  const etq = ["leitura", "sql"].map((name) => ({ id: id(), name, created_at: c }));
+  semearPrevia("knowledge_tags", etq);
+  const n0 = { url: null, kind: "nota", favorite: false, project_id: null, subject_id: null, legacy_id: null, created_at: c };
+  const comEtiqueta = { ...n0, id: id(), title: "Exemplo: resumo do capítulo 2", body: "Oferta e demanda agregadas no curto prazo.", favorite: true };
+  criarNotas.push(comEtiqueta, { ...n0, id: id(), title: "Exemplo: fontes do boletim", body: "Relatórios trimestrais e teleconferências.", project_id: proj[0].id });
+  semearPrevia("knowledge_note_tags", [{ note_id: comEtiqueta.id, tag_id: etq[0].id, created_at: c }] as never);
+  const metas = [
+    { title: "Exemplo: aprender SQL do zero", horizon: "trimestral", period_end: somarDias(h, 40), description: "Uma hora por dia, com exercício." },
+    { title: "Exemplo: ler 12 livros", horizon: "anual", period_end: somarDias(h, 200), description: null },
+  ].map((m) => ({ id: id(), period_start: somarDias(h, -30), status: "ativa", created_at: c, ...m }));
+  semearPrevia("goals", metas);
+  semearPrevia("goal_milestones", ["Exemplo: consultas básicas", "Exemplo: junções", "Exemplo: agregações", "Exemplo: projeto final"].map((title, position) => ({
+    id: id(), goal_id: metas[0].id, title, due_date: position === 2 ? somarDias(h, 6) : null, done: position < 2, position, created_at: c })));
   const ev = (d: string, hi: string, hf: string, title: string) =>
     ({ id: id(), title, starts_at: new Date(`${d}T${hi}`).toISOString(), ends_at: new Date(`${d}T${hf}`).toISOString(),
        all_day: false, location: null, notes: null, recurrence: null, subject_id: null, project_id: null, created_at: c });

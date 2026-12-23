@@ -11,8 +11,10 @@ vi.mock("../lib/dados", () => ({
     return (banco[t] ?? []).filter((x) => x[c] === v).map((x) => ({ ...x }));
   },
   // Imita o banco: apaga em cascata as avaliações e solta as tarefas da disciplina.
+  apagarOnde: async () => { throw new Error("só a prévia usa"); },
   apagar: async (t: string, id: string) => {
     banco[t] = banco[t].filter((x) => x.id !== id);
+    if (t === "knowledge_notes") banco.knowledge_note_tags = banco.knowledge_note_tags.filter((x) => x.note_id !== id);
     if (t === "academic_subjects") {
       banco.academic_assessments = banco.academic_assessments.filter((x) => x.subject_id !== id);
       banco.tasks.forEach((x) => { if (x.subject_id === id) x.subject_id = null; });
@@ -40,6 +42,15 @@ describe("apagar com desfazer", () => {
     await desfazer!();
     const ord = (t: string) => [...banco[t]].sort((a, b) => String(a.id).localeCompare(String(b.id)));
     for (const t of ["academic_subjects", "academic_assessments", "tasks"]) expect(ord(t)).toEqual(antes[t]);
+  });
+  it("devolve a nota com as etiquetas, que não têm id próprio", async () => {
+    banco.knowledge_notes = [{ id: "n1", title: "Ideia" }];
+    banco.knowledge_note_tags = [{ note_id: "n1", tag_id: "e1" }, { note_id: "n2", tag_id: "e1" }];
+    await apagarComVolta("knowledge_notes", "n1", "apagada");
+    expect(banco.knowledge_note_tags).toEqual([{ note_id: "n2", tag_id: "e1" }]);
+    await desfazer!();
+    expect(banco.knowledge_note_tags).toContainEqual({ note_id: "n1", tag_id: "e1" });
+    expect(banco.knowledge_notes).toHaveLength(1);
   });
   it("não apaga nada se não conseguir ler antes", async () => {
     falharLeitura = true;

@@ -12,8 +12,8 @@ export const MODULOS: Modulo[] = [
   { rota: "/", nome: "Hoje", area: "", icone: Sun, pronto: true },
   { rota: "/planejamento", nome: "Tarefas", area: "Organização", icone: ListTodo, pronto: true },
   { rota: "/planejamento/calendario", nome: "Calendário", area: "Organização", icone: CalendarDays, pronto: true },
-  { rota: "/projetos", nome: "Projetos", area: "Organização", icone: FolderKanban, pronto: false },
-  { rota: "/conhecimento", nome: "Notas", area: "Organização", icone: NotebookPen, pronto: false },
+  { rota: "/projetos", nome: "Projetos", area: "Organização", icone: FolderKanban, pronto: true },
+  { rota: "/conhecimento", nome: "Notas", area: "Organização", icone: NotebookPen, pronto: true },
   { rota: "/faculdade", nome: "Faculdade", area: "Estudos", icone: GraduationCap, pronto: true },
   { rota: "/leituras", nome: "Leituras e certificados", area: "Estudos", icone: BookOpen, pronto: false },
   { rota: "/sala", nome: "Sala de Ações", area: "Carreira", icone: ChartCandlestick, pronto: true },
@@ -21,7 +21,7 @@ export const MODULOS: Modulo[] = [
   { rota: "/financas", nome: "Finanças", area: "Finanças", icone: Wallet, pronto: false },
   { rota: "/investimentos", nome: "Investimentos", area: "Finanças", icone: LineChart, pronto: false },
   { rota: "/planejamento/habitos", nome: "Hábitos", area: "Vida pessoal", icone: Sprout, pronto: true },
-  { rota: "/metas", nome: "Metas", area: "Vida pessoal", icone: Target, pronto: false },
+  { rota: "/metas", nome: "Metas", area: "Vida pessoal", icone: Target, pronto: true },
   { rota: "/configuracoes", nome: "Configurações", area: "Sistema", icone: Settings, pronto: true },
 ];
 

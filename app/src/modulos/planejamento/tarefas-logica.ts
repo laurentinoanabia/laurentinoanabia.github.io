@@ -27,22 +27,23 @@ const porPrazo = (a: Tarefa, b: Tarefa) =>
   || ORDEM_PRIORIDADE[a.priority] - ORDEM_PRIORIDADE[b.priority] || a.created_at.localeCompare(b.created_at);
 const porConclusao = (a: Tarefa, b: Tarefa) => (b.completed_at ?? b.updated_at).localeCompare(a.completed_at ?? a.updated_at);
 
-export type Ordem = "prazo" | "prioridade" | "disciplina" | "recentes";
+export type Ordem = "prazo" | "prioridade" | "disciplina" | "projeto" | "recentes";
 export const ORDENS: { valor: Ordem; nome: string }[] = [
   { valor: "prazo", nome: "Prazo" }, { valor: "prioridade", nome: "Prioridade" },
-  { valor: "disciplina", nome: "Disciplina" }, { valor: "recentes", nome: "Mais recentes" },
+  { valor: "disciplina", nome: "Disciplina" }, { valor: "projeto", nome: "Projeto" }, { valor: "recentes", nome: "Mais recentes" },
 ];
 
-/** Agrupa as abertas pela ordem escolhida; as concluídas ficam sempre no fim, da última para a primeira. */
-export function agrupar(ts: Tarefa[], hoje = hojeISO(), ordem: Ordem = "prazo", disciplinas = new Map<string, string>()): Grupo[] {
+/** Agrupa as abertas pela ordem escolhida (`nomes`: id e nome das disciplinas ou dos projetos); as concluídas ficam sempre no fim, da última para a primeira. */
+export function agrupar(ts: Tarefa[], hoje = hojeISO(), ordem: Ordem = "prazo", nomes = new Map<string, string>()): Grupo[] {
   const abertas = ts.filter(aberta).sort(porPrazo);
   let grupos: Grupo[];
   if (ordem === "prioridade") {
     grupos = (Object.keys(ORDEM_PRIORIDADE) as Prioridade[]).map((p) => ({ nome: PRIORIDADE[p], tarefas: abertas.filter((t) => t.priority === p) }));
-  } else if (ordem === "disciplina") {
-    const nome = (t: Tarefa) => (t.subject_id && disciplinas.get(t.subject_id)) || "Sem disciplina";
-    const nomes = [...new Set(abertas.map(nome))].sort((a, b) => Number(a === "Sem disciplina") - Number(b === "Sem disciplina") || a.localeCompare(b, "pt-BR"));
-    grupos = nomes.map((n) => ({ nome: n, tarefas: abertas.filter((t) => nome(t) === n) }));
+  } else if (ordem === "disciplina" || ordem === "projeto") {
+    const sem = ordem === "projeto" ? "Sem projeto" : "Sem disciplina";
+    const nome = (t: Tarefa) => nomes.get((ordem === "projeto" ? t.project_id : t.subject_id) ?? "") ?? sem;
+    const titulos = [...new Set(abertas.map(nome))].sort((a, b) => Number(a === sem) - Number(b === sem) || a.localeCompare(b, "pt-BR"));
+    grupos = titulos.map((n) => ({ nome: n, tarefas: abertas.filter((t) => nome(t) === n) }));
   } else if (ordem === "recentes") {
     grupos = [{ nome: "Mais recentes", tarefas: [...abertas].sort((a, b) => b.created_at.localeCompare(a.created_at)) }];
   } else {

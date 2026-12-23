@@ -1,5 +1,5 @@
 import { hojeISO, somarDias } from "../../lib/datas";
-import { ORDEM_PRIORIDADE, type Avaliacao, type Evento, type Habito, type Nota, type RegistroHabito, type SessaoEstudo, type Tarefa } from "../../lib/tipos";
+import { ORDEM_PRIORIDADE, type Avaliacao, type Evento, type Habito, type RegistroHabito, type SessaoEstudo, type Tarefa } from "../../lib/tipos";
 import { diaLocal, eventosDoDia, horaLocal, segundaDaSemana } from "../planejamento/calendario-logica";
 import { aberta } from "../planejamento/tarefas-logica";
 
@@ -102,14 +102,9 @@ export function concluidasPorSemana(ts: Tarefa[], hoje: string, semanas = 8): { 
   return r;
 }
 
-/** Ideias soltas: notas que ainda não pertencem a disciplina nem a projeto, da mais nova à mais antiga. */
-export function caixaDeEntrada(ns: Nota[]): Nota[] {
-  return ns.filter((x) => x.kind === "nota" && !x.subject_id && !x.project_id).sort((a, b) => b.created_at.localeCompare(a.created_at));
-}
-
 /* ---------- Blocos que ela liga, desliga e ordena (user_preferences.dashboard_sections) ---------- */
 
-export const SECOES = { semana: "Semana", ideias: "Caixa de entrada", evolucao: "Tarefas concluídas por semana",
+export const SECOES = { semana: "Semana", projetos: "Projetos em andamento", metas: "Metas ativas", ideias: "Caixa de entrada", evolucao: "Tarefas concluídas por semana",
                         estudo: "Estudo na semana", avaliacoes: "Próximas avaliações" } as const;
 export type IdSecao = keyof typeof SECOES;
 export type Secao = { id: IdSecao; visivel: boolean };

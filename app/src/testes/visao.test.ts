@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { buscar, combina, normalizar } from "../lib/busca";
 import type { Avaliacao, Disciplina, Evento, Habito, Nota, RegistroHabito, SessaoEstudo, Tarefa } from "../lib/tipos";
 import {
-  agenda, blocosDoDia, caixaDeEntrada, concluidasPorSemana, faixaDeHoras, habitosDeHoje, lerSecoes, minutosDaSemana, PRIORIZAR,
+  agenda, blocosDoDia, concluidasPorSemana, faixaDeHoras, habitosDeHoje, lerSecoes, minutosDaSemana, PRIORIZAR,
   proximasAvaliacoes, proximoCompromisso, resumoDoDia, tarefasDeHoje,
 } from "../modulos/visao/visao-logica";
+import { caixaDeEntrada } from "../modulos/notas/notas-logica";
 
 const T = (p: Partial<Tarefa>): Tarefa => ({ id: crypto.randomUUID(), title: "t", description: null, status: "nao_iniciada", priority: "media",
   due_date: null, due_time: null, recurrence: null, project_id: null, subject_id: null, completed_at: null, created_at: "2026-12-01", updated_at: "", ...p });
@@ -80,7 +81,7 @@ describe("Busca global", () => {
       diaDe: (i) => new Date(i).toLocaleDateString("sv-SE"),
     });
     expect(r.map((x) => [x.tipo, x.rota])).toEqual([
-      ["Tarefa", "/planejamento/t/t1"], ["Evento", "/planejamento/calendario/2026-12-19"],
+      ["Tarefa", "/planejamento/t/t1"], ["Nota", "/conhecimento/n/n2"], ["Evento", "/planejamento/calendario/2026-12-19"],
       ["Disciplina", "/faculdade/d/d1"], ["Avaliação", "/faculdade/d/d1"], ["Material", "/faculdade/d/d1"],
     ]);
     expect(buscar("", { tarefas: [], eventos: [], habitos: [], disciplinas: [], avaliacoes: [], notas: [], diaDe: String })).toEqual([]);

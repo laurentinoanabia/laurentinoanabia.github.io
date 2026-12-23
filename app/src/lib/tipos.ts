@@ -46,3 +46,27 @@ export const TIPO_AVALIACAO: Record<TipoAvaliacao, string> = {
 
 export type Companhia = { id: string; ticker: string; name: string; sector: string | null; subsector: string | null; notes: string | null; created_at: string };
 export type AnotacaoEmpresa = { id: string; company_id: string | null; investment_id: string | null; date: string; title: string; body: string | null; created_at: string };
+
+export type StatusProjeto = "ideia" | "em_andamento" | "pausado" | "concluido" | "cancelado";
+export type CategoriaProjeto = "academicos" | "profissionais" | "programacao" | "pesquisa" | "pessoais" | "outros";
+export type Projeto = { id: string; title: string; summary: string | null; category: CategoriaProjeto; status: StatusProjeto; started_on: string | null;
+  ended_on: string | null; url: string | null; favorite: boolean; legacy_id: string | null; created_at: string };
+export const STATUS_PROJETO: Record<StatusProjeto, string> = {
+  em_andamento: "Em andamento", ideia: "Ideia", pausado: "Pausado", concluido: "Concluído", cancelado: "Cancelado",
+};
+export const CATEGORIA_PROJETO: Record<CategoriaProjeto, string> = {
+  academicos: "Acadêmico", profissionais: "Profissional", programacao: "Programação", pesquisa: "Pesquisa", pessoais: "Pessoal", outros: "Outro",
+};
+
+export type Horizonte = "diaria" | "semanal" | "mensal" | "trimestral" | "semestral" | "anual";
+export type StatusMeta = "ativa" | "concluida" | "pausada" | "abandonada";
+export type Meta = { id: string; title: string; description: string | null; horizon: Horizonte; period_start: string | null; period_end: string | null;
+  status: StatusMeta; created_at: string };
+export type Etapa = { id: string; goal_id: string; title: string; due_date: string | null; done: boolean; position: number; created_at: string };
+export const HORIZONTE: Record<Horizonte, string> = {
+  diaria: "Do dia", semanal: "Da semana", mensal: "Do mês", trimestral: "Do trimestre", semestral: "Do semestre", anual: "Do ano",
+};
+export const STATUS_META: Record<StatusMeta, string> = { ativa: "Ativa", concluida: "Concluída", pausada: "Pausada", abandonada: "Abandonada" };
+
+export type Etiqueta = { id: string; name: string; created_at: string };
+export type NotaEtiqueta = { note_id: string; tag_id: string; created_at: string };

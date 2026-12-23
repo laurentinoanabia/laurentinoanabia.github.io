@@ -39,8 +39,8 @@ describe("tema", () => {
 describe("módulos e banco", () => {
   it("mostra só módulos prontos, agrupados por área", () => {
     expect(areasProntas().map((a) => [a.area, a.modulos.map((m) => m.nome)])).toEqual([
-      ["", ["Hoje"]], ["Organização", ["Tarefas", "Calendário"]], ["Estudos", ["Faculdade"]],
-      ["Carreira", ["Sala de Ações"]], ["Vida pessoal", ["Hábitos"]]]);
+      ["", ["Hoje"]], ["Organização", ["Tarefas", "Calendário", "Projetos", "Notas"]], ["Estudos", ["Faculdade"]],
+      ["Carreira", ["Sala de Ações"]], ["Vida pessoal", ["Hábitos", "Metas"]]]);
     expect(new Set(MODULOS.map((m) => m.rota)).size).toBe(MODULOS.length);
   });
   it("acende só o item mais específico da navegação", () => {

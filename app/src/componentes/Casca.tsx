@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { CalendarDays, ListTodo, LogOut, Menu, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, Sun, type LucideIcon } from "lucide-react";
+import { CalendarDays, ListTodo, LogOut, Menu, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, Star, Sun, type LucideIcon } from "lucide-react";
+import { useTabela } from "../lib/dados";
 import { areasProntas, moduloAtivo } from "../lib/modulos";
 import { href } from "../lib/rotas";
+import type { Nota, Projeto } from "../lib/tipos";
 import { useSessao } from "../lib/sessao";
 import type { Tema } from "../lib/tema";
 import { Busca, Caixa, Captura, useAtalhos } from "./Comandos";
@@ -14,12 +16,20 @@ const ICONE_TEMA = { sistema: Monitor, claro: Sun, escuro: Moon };
 const NOME_TEMA = { sistema: "Tema do sistema", claro: "Tema claro", escuro: "Tema escuro" };
 const AREAS = areasProntas();
 
+/** Projetos e notas marcados com estrela: projetos primeiro, no máximo 6. */
+function useFavoritos() {
+  const { itens: p } = useTabela<Projeto>("projects", "title"), { itens: n } = useTabela<Nota>("knowledge_notes", "title");
+  return [...p.filter((x) => x.favorite).map((x) => ({ rota: `/projetos/p/${x.id}`, nome: x.title })),
+          ...n.filter((x) => x.favorite).map((x) => ({ rota: `/conhecimento/n/${x.id}`, nome: x.title }))].slice(0, 6);
+}
+
 type Camada = "busca" | "captura" | "mais" | null;
 
 /* A capa da agenda: barra lateral no computador, barra inferior no celular e no iPad em pé. */
 export function Casca({ rota, children }: { rota: string; children: ReactNode }) {
   const { sessao, perfil, tema, recolhida, mudarTema, mudarRecolhida, sair, erroSync } = useSessao();
   const [camada, setCamada] = useState<Camada>(null);
+  const favoritos = useFavoritos();
   const fechar = useCallback(() => setCamada(null), []);
   useEffect(() => { setCamada(null); window.scrollTo(0, 0); }, [rota]);
   useAtalhos(useCallback(() => setCamada("busca"), []));
@@ -65,6 +75,13 @@ export function Casca({ rota, children }: { rota: string; children: ReactNode })
               {modulos.map((m) => item(m.rota, m.icone, m.nome))}
             </div>
           ))}
+          {favoritos.length > 0 && !recolhida && (
+            <div>
+              <p className="px-3.5 pb-1 pt-3.5 text-[13.5px] text-capa-suave">Favoritos</p>
+              {favoritos.map((f) => <a key={f.rota} href={href(f.rota)} title={f.nome} className="mr-3.5 flex min-h-10 items-center gap-3 rounded-lg px-3.5 text-[15px] hover:bg-white/8">
+                <Star size={15} strokeWidth={1.7} className="mx-0.5 shrink-0" /><span className="truncate">{f.nome}</span></a>)}
+            </div>
+          )}
         </nav>
         <div className="mt-4">
           {recolhida && <button onClick={() => mudarRecolhida(false)} aria-label="Expandir barra lateral" title="Expandir" className={`${classe(false)} w-full`}><PanelLeftOpen size={19} /></button>}
@@ -108,6 +125,8 @@ export function Casca({ rota, children }: { rota: string; children: ReactNode })
                 ))}
               </div>
             ))}
+            {favoritos.length > 0 && <p className="px-3 pt-2.5 text-sm text-suave">Favoritos</p>}
+            {favoritos.map((f) => <a key={f.rota} href={href(f.rota)} onClick={fechar} className={linha}><Star size={18} strokeWidth={1.7} className="mx-px shrink-0" /><span className="truncate">{f.nome}</span></a>)}
             <div className="mt-3 border-t border-borda pt-2">
               <a href={href("/configuracoes")} onClick={fechar} className={linha}><Settings size={20} strokeWidth={1.7} />Configurações</a>
               <button onClick={() => mudarTema(PROXIMO[tema])} className={linha}><IconeTema size={20} strokeWidth={1.7} />{NOME_TEMA[tema]}</button>

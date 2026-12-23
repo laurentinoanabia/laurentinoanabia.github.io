@@ -6,20 +6,24 @@ import { dataCurta, hojeISO, saudacao, somarDias } from "../../lib/datas";
 import { apagarComVolta } from "../../lib/lixeira";
 import { href } from "../../lib/rotas";
 import { useSessao } from "../../lib/sessao";
-import type { Avaliacao, Disciplina, Evento, Habito, Nota, RegistroHabito, SessaoEstudo, Subtarefa, Tarefa } from "../../lib/tipos";
+import type { Avaliacao, Disciplina, Etapa, Evento, Habito, Meta, Nota, NotaEtiqueta, Projeto, RegistroHabito, SessaoEstudo, Subtarefa, Tarefa } from "../../lib/tipos";
 import { TIPO_AVALIACAO } from "../../lib/tipos";
 import { Colunas } from "../../componentes/Colunas";
 import { Caixa } from "../../componentes/Comandos";
 import { FormCaptura } from "../../componentes/FormCaptura";
+import { Progresso } from "../../componentes/Progresso";
 import { recado } from "../../componentes/Recado";
 import { Aviso, Botao } from "../../componentes/ui";
 import { eventosDoDia, expandir, horaLocal, segundaDaSemana } from "../planejamento/calendario-logica";
 import { aberta } from "../planejamento/tarefas-logica";
 import { alternarConclusao } from "../planejamento/acoes";
 import { SeloPrioridade } from "../planejamento/Tarefas";
+import { porHorizonte, prazoDaMeta, progressoMeta } from "../metas/metas-logica";
+import { caixaDeEntrada } from "../notas/notas-logica";
+import { ORDENAR_PROJETOS, progresso } from "../projetos/projetos-logica";
 import { fmtHoras, minutosPorDisciplina } from "../faculdade/faculdade-logica";
 import {
-  blocosDoDia, caixaDeEntrada, concluidasPorSemana, faixaDeHoras, habitosDeHoje, minutosDaSemana, PRIORIZAR, proximasAvaliacoes,
+  blocosDoDia, concluidasPorSemana, faixaDeHoras, habitosDeHoje, minutosDaSemana, PRIORIZAR, proximasAvaliacoes,
   proximoCompromisso, resumoDoDia, SECOES, tarefasDeHoje, type IdSecao, type Secao,
 } from "./visao-logica";
 
@@ -153,7 +157,6 @@ export function VisaoGeral() {
   const [agora, setAgora] = useState(() => new Date());
   const [falha, setFalha] = useState<string | null>(null);
   const [ajustando, setAjustando] = useState(false);
-  const [todasIdeias, setTodasIdeias] = useState(false);
   const hoje = hojeISO(agora);
   const [desvio, setDesvio] = useState(0); // dias entre a semana atual e a mostrada
 
@@ -166,7 +169,11 @@ export function VisaoGeral() {
   const avaliacoes = useTabela<Avaliacao>("academic_assessments", "date");
   const sessoes = useTabela<SessaoEstudo>("study_sessions", "started_at");
   const notas = useTabela<Nota>("knowledge_notes");
-  const fontes = [tarefas, subs, eventos, habitos, regs, disciplinas, avaliacoes, sessoes, notas];
+  const ligacoes = useTabela<NotaEtiqueta>("knowledge_note_tags");
+  const projetos = useTabela<Projeto>("projects");
+  const metas = useTabela<Meta>("goals");
+  const etapas = useTabela<Etapa>("goal_milestones", "position");
+  const fontes = [tarefas, subs, eventos, habitos, regs, disciplinas, avaliacoes, sessoes, notas, ligacoes, projetos, metas, etapas];
   const erro = fontes.find((t) => t.erro)?.erro;
   const carregando = fontes.some((t) => t.carregando);
 
@@ -189,11 +196,14 @@ export function VisaoGeral() {
   const nomeDisc = new Map(disciplinas.itens.map((d) => [d.id, d.name]));
   const minutos = minutosDaSemana(sessoes.itens, hoje);
   const porDisc = [...minutosPorDisciplina(sessoes.itens, new Date(segundaDaSemana(hoje) + "T00:00").toISOString()).entries()].sort((a, b) => b[1] - a[1]);
-  const ideias = caixaDeEntrada(notas.itens);
+  const ideias = caixaDeEntrada(notas.itens, ligacoes.itens);
+  const nomeProj = new Map(projetos.itens.map((p) => [p.id, p.title]));
+  const andando = projetos.itens.filter((p) => p.status === "em_andamento").sort(ORDENAR_PROJETOS);
+  const ativas = porHorizonte(metas.itens).flatMap((g) => g.metas);
   const nome = perfil?.display_name?.split(" ")[0];
 
   const virarTarefa = (i: Nota) => tentar(async () => {
-    const t = await criar<Tarefa>("tasks", { title: i.title, description: i.body });
+    const t = await criar<Tarefa>("tasks", { title: i.title, description: [i.body, i.url].filter(Boolean).join("\n") || null });
     await apagar("knowledge_notes", i.id);
     recado("Ideia virou tarefa, sem prazo", async () => { await devolver(i); await apagar("tasks", t.id); });
   });
@@ -202,14 +212,47 @@ export function VisaoGeral() {
 
   const blocos: Record<IdSecao, () => ReactNode> = {
     semana: () => <Semana inicio={inicio} hoje={hoje} eventos={todos} tarefas={tarefas.itens} mover={(d) => setDesvio((x) => x + d)} />,
+    projetos: () => (
+      <>
+        <Cabeca titulo={SECOES.projetos}><a className={LINK} href={href("/projetos")}>{andando.length > 4 ? `Ver os ${andando.length}` : "Abrir projetos"}</a></Cabeca>
+        {andando.length === 0 ? <Nada>Nenhum projeto em andamento.</Nada> : (
+          <ul className="divide-y divide-borda">
+            {andando.slice(0, 4).map((p) => (
+              <li key={p.id}><a href={href(`/projetos/p/${p.id}`)} className="block py-3">
+                <span className="mb-1 flex items-baseline justify-between gap-3"><span className="min-w-0 truncate font-medium">{p.title}</span>
+                  {p.ended_on && <span className={`shrink-0 text-sm ${p.ended_on < hoje ? "font-semibold text-erro" : "text-suave"}`}>até {dataCurta(p.ended_on, hoje).toLowerCase()}</span>}</span>
+                <Progresso {...progresso(tarefas.itens, p.id)} unidade="tarefa" /></a></li>
+            ))}
+          </ul>
+        )}
+      </>
+    ),
+    metas: () => (
+      <>
+        <Cabeca titulo={SECOES.metas}><a className={LINK} href={href("/metas")}>{ativas.length > 4 ? `Ver as ${ativas.length}` : "Abrir metas"}</a></Cabeca>
+        {ativas.length === 0 ? <Nada>Nenhuma meta ativa.</Nada> : (
+          <ul className="divide-y divide-borda">
+            {ativas.slice(0, 4).map((m) => {
+              const falta = prazoDaMeta(m.period_end, hoje);
+              return (
+                <li key={m.id}><a href={href(`/metas/m/${m.id}`)} className="block py-3">
+                  <span className="mb-1 flex items-baseline justify-between gap-3"><span className="min-w-0 truncate font-medium">{m.title}</span>
+                    {falta && <span className={`shrink-0 text-sm ${falta.vencida ? "font-semibold text-erro" : "text-suave"}`}>{falta.texto}</span>}</span>
+                  <Progresso {...progressoMeta(m, etapas.itens)} unidade="etapa" /></a></li>
+              );
+            })}
+          </ul>
+        )}
+      </>
+    ),
     ideias: () => (
       <>
-        <Cabeca titulo={SECOES.ideias}>{ideias.length > 5 && <button className={LINK} onClick={() => setTodasIdeias((v) => !v)}>{todasIdeias ? "Mostrar menos" : `Ver as ${ideias.length}`}</button>}</Cabeca>
+        <Cabeca titulo={SECOES.ideias}>{ideias.length > 0 && <a className={LINK} href={href("/conhecimento/entrada")}>{ideias.length > 5 ? `Ver as ${ideias.length}` : "Organizar"}</a>}</Cabeca>
         {ideias.length === 0 ? <Nada>Nenhuma ideia guardada. Escolha “Ideia” na captura rápida para anotar a primeira.</Nada> : (
           <ul className="divide-y divide-borda">
-            {(todasIdeias ? ideias : ideias.slice(0, 5)).map((i) => (
+            {ideias.slice(0, 5).map((i) => (
               <li key={i.id} className="flex items-center py-0.5">
-                <span className="min-w-0 flex-1 py-2.5">{i.title}{i.body && <span className="line-clamp-2 text-sm text-suave">{i.body}</span>}</span>
+                <a href={href(`/conhecimento/n/${i.id}`)} className="min-w-0 flex-1 py-2.5">{i.title}{(i.body || i.url) && <span className="line-clamp-2 break-words text-sm text-suave">{i.body ?? i.url}</span>}</a>
                 <button onClick={() => virarTarefa(i)} aria-label={`Transformar em tarefa: ${i.title}`} title="Transformar em tarefa" className="grid size-11 shrink-0 place-items-center rounded-lg text-destaque hover:bg-lateral"><ListPlus size={19} /></button>
                 <button onClick={() => apagarIdeia(i)} aria-label={`Apagar ideia: ${i.title}`} title="Apagar" className="-mr-3 grid size-11 shrink-0 place-items-center rounded-lg text-suave hover:bg-lateral"><Trash2 size={17} /></button>
               </li>
@@ -299,6 +342,7 @@ export function VisaoGeral() {
                             <span className="flex flex-wrap gap-x-3 text-sm text-suave">
                               <span className={t.due_date! < hoje ? "font-semibold text-erro" : ""}>{t.due_date! < hoje ? `atrasada, ${dataCurta(t.due_date!, hoje).toLowerCase()}` : `hoje${t.due_time ? `, ${t.due_time.slice(0, 5)}` : ""}`}</span>
                               {t.subject_id && nomeDisc.has(t.subject_id) && <span>{nomeDisc.get(t.subject_id)}</span>}
+                              {t.project_id && nomeProj.has(t.project_id) && <span>{nomeProj.get(t.project_id)}</span>}
                               {t.status === "em_andamento" && <span>em andamento</span>}
                             </span>
                           </span>
