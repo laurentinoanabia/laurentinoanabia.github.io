@@ -41,6 +41,14 @@ Somas em centavos (`lib/dinheiro.ts`). `recurrence` preenchida quer dizer "todo 
 em "Fixos a lançar" até ela confirmar, e deixa de aparecer quando o último é desmarcado. Compra parcelada vira um lançamento
 por mês. O saldo é só do mês, sem acumular. Investimentos (`investments`, `investment_transactions`) ainda não têm tela.
 
+### Processos seletivos, cursos e leituras
+
+- `modulos/carreira/`: `opportunities` + `opportunity_steps`. O fim da inscrição (enquanto a situação é "Quero me inscrever")
+  e as fases com data aparecem em Hoje e no Calendário só para leitura (`comoEventos`); nada é copiado para `events`.
+- `modulos/cursos/`: `courses`, `certificates` e `readings`. O PDF do certificado vai para o bucket privado
+  `anexos/<user_id>/certificates/` com linha em `attachments` (`lib/arquivos.ts`) e abre por endereço temporário.
+- Migração ainda não rodada: `useTabela` devolve `ausente` (não é erro), só a página do módulo avisa (`FaltaInstalar`).
+
 ### Apagar, desfazer e repetir
 
 Para apagar algo que ela criou, use `apagarComVolta` (`lib/lixeira.ts`), não `apagar`: ele lê antes o registro e o que
@@ -56,7 +64,7 @@ Configurações) no próprio aparelho e grava no Supabase (`src/lib/meuano.ts`).
 (`legacy_id meuano:agenda:<id>`), faculdade → `academic_subjects`/`academic_assessments`/`knowledge_notes`
 (disciplina já existente, por código ou nome no mesmo semestre, só tem campos vazios completados), hábitos →
 `habits`/`habit_logs`, metas e objetivos do trimestre → `goals`/`goal_milestones` (repetida = mesmo nome no mesmo
-horizonte e trimestre), lançamentos e limites → `transactions`/`budgets` (no dia 1º, porque lá só havia o mês) e notícias da Sala → `investment_notes`. O backup inteiro, como veio, vai para o bucket
+horizonte e trimestre), lançamentos e limites → `transactions`/`budgets` (no dia 1º, porque lá só havia o mês), livros → `readings` e notícias da Sala → `investment_notes`. O backup inteiro, como veio, vai para o bucket
 privado `anexos/<user_id>/importacoes/` (com linha em `attachments`): caixinhas, diário, listas e o Meu
 Treino ficam lá até ganharem módulo. Rodar de novo não duplica nada.
 
@@ -71,7 +79,7 @@ que o `ferramentas/gerar.py` monta do repositório Sala_de_acoes (`ferramentas/h
 ## Ligar o Supabase (uma vez)
 
 1. Crie o projeto em https://supabase.com/dashboard (região São Paulo).
-2. SQL Editor: cole e rode `supabase/migrations/20261216000000_fundacao.sql`.
+2. SQL Editor: cole e rode, na ordem dos nomes, cada arquivo de `supabase/migrations/`.
 3. Authentication › Sign In / Providers: desligue "Allow new users to sign up".
 4. Authentication › Users › Add user: crie a sua conta (e-mail e senha forte, "Auto confirm").
 5. Authentication › URL Configuration: Site URL `https://laurentinoanabia.github.io` e, em Redirect URLs,

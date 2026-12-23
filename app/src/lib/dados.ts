@@ -17,12 +17,16 @@ const ouvintes = new Map<string, Set<() => void>>();
 export function notificar(tabela: string) { avisar(tabela); }
 function avisar(tabela: string) { ouvintes.get(tabela)?.forEach((f) => f()); }
 
+/** A tabela ainda não existe no banco: falta rodar a migração. PGRST205 vem da API; 42P01, do Postgres. */
+export class TabelaAusente extends Error {}
+export const semTabela = (e: { code?: string }) => e.code === "PGRST205" || e.code === "42P01";
+
 export async function listar<T>(tabela: string, ordem = "created_at"): Promise<T[]> {
   if (__PREVIA__ && !supabase) return [...(memoria[tabela] ?? [])] as T[];
   const todas: T[] = [];
   for (let de = 0; ; de += 1000) {
     const { data, error } = await supabase!.from(tabela).select("*").order(ordem).range(de, de + 999);
-    if (error) throw new Error(error.message);
+    if (error) throw semTabela(error) ? new TabelaAusente(error.message) : new Error(error.message);
     todas.push(...(data as T[]));
     if (data.length < 1000) return todas;
   }
@@ -96,14 +100,16 @@ export async function apagarOnde(tabela: string, filtro: Record<string, string>)
   avisar(tabela);
 }
 
-/** Lista reativa de uma tabela: recarrega quando qualquer tela grava nela. */
+/** Lista reativa de uma tabela: recarrega quando qualquer tela grava nela. Tabela que ainda não foi criada no banco
+    não é erro: volta vazia, com `ausente`, e só a página dela explica o que falta. */
 export function useTabela<T>(tabela: string, ordem = "created_at") {
   const [itens, setItens] = useState<T[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
+  const [ausente, setAusente] = useState(false);
   const recarregar = useCallback(() => {
-    listar<T>(tabela, ordem).then((l) => { setItens(l); setErro(null); })
-      .catch((e: Error) => setErro(e.message)).finally(() => setCarregando(false));
+    listar<T>(tabela, ordem).then((l) => { setItens(l); setErro(null); setAusente(false); })
+      .catch((e: Error) => { if (e instanceof TabelaAusente) setAusente(true); else setErro(e.message); }).finally(() => setCarregando(false));
   }, [tabela, ordem]);
   useEffect(() => {
     recarregar();
@@ -111,5 +117,5 @@ export function useTabela<T>(tabela: string, ordem = "created_at") {
     s.add(recarregar); ouvintes.set(tabela, s);
     return () => { s.delete(recarregar); };
   }, [tabela, recarregar]);
-  return { itens, carregando, erro, recarregar };
+  return { itens, carregando, erro, ausente, recarregar };
 }

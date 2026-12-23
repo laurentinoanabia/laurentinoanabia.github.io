@@ -47,6 +47,26 @@ export function semear() {
     lanc(mes(0, "05"), "receita", 1200, "Bolsa", "bolsa", "FREQ=MONTHLY"), lanc(mes(0, "08"), "despesa", 342.75, "Alimentação", "mercado"), lanc(mes(0, "12"), "despesa", 186.4, "Lazer", "show"),
     lanc(mes(0, "15"), "despesa", 98, "Transporte", "transporte"), lanc(mes(0, "19"), "despesa", 64.5, "Educação", "livro usado"), lanc(mes(0, "21"), "receita", 150, "Renda extra", "aula particular")]));
   semearPrevia("budgets", ([["Alimentação", 450], ["Lazer", 150], ["Transporte", 160]] as const).map(([category, amount]) => ({ id: id(), month: mes(0, "01"), category, amount, created_at: c })));
+  const v0 = { url: null, notes: null, created_at: c };
+  const op = [
+    { title: "Exemplo: estágio em análise de dados", organization: "Exemplo S.A.", kind: "estagio", status: "em_processo", deadline: somarDias(h, -12), applied_on: somarDias(h, -15), location: "Remoto" },
+    { title: "Exemplo: programa de férias", organization: "Banco Exemplo", kind: "trainee", status: "interesse", deadline: somarDias(h, 5), applied_on: null, location: "São Paulo" },
+    { title: "Exemplo: bolsa de pesquisa", organization: "UFPB", kind: "bolsa", status: "inscrita", deadline: null, applied_on: somarDias(h, -3), location: null },
+    { title: "Exemplo: monitoria", organization: "UFPB", kind: "outro", status: "aprovada", deadline: null, applied_on: somarDias(h, -60), location: null },
+  ].map((o) => ({ id: id(), ...v0, ...o }));
+  semearPrevia("opportunities", op);
+  semearPrevia("opportunity_steps", ([["Exemplo: teste on-line", -6, null, true], ["Exemplo: entrevista", 1, "15:00", false], ["Exemplo: resposta final", null, null, false]] as const).map(([title, d, time, done], position) =>
+    ({ id: id(), opportunity_id: op[0].id, title, date: d === null ? null : somarDias(h, d), time, done, position, created_at: c })));
+  const cur = [
+    { title: "Exemplo: SQL para análise de dados", provider: "Plataforma Exemplo", status: "em_andamento", units_done: 18, units_total: 40, workload_hours: 30, started_on: somarDias(h, -25), finished_on: null },
+    { title: "Exemplo: Excel intermediário", provider: "Escola Exemplo", status: "concluido", units_done: 20, units_total: 20, workload_hours: 20, started_on: null, finished_on: somarDias(h, -50) },
+    { title: "Exemplo: Python e Pandas", provider: null, status: "planejado", units_done: 0, units_total: null, workload_hours: null, started_on: null, finished_on: null },
+  ].map((x) => ({ id: id(), ...v0, ...x }));
+  semearPrevia("courses", cur);
+  semearPrevia("certificates", [{ course_id: cur[1].id, title: "Exemplo: Excel intermediário", issuer: "Escola Exemplo", issued_on: somarDias(h, -48), expires_on: null, workload_hours: 20 },
+    { course_id: null, title: "Exemplo: inglês", issuer: "Exemplo", issued_on: somarDias(h, -700), expires_on: somarDias(h, 30), workload_hours: null }].map((x) => ({ id: id(), ...v0, ...x })));
+  semearPrevia("readings", [{ title: "Exemplo: história do pensamento econômico", author: "Exemplo", kind: "livro", status: "lendo", page: 120, pages: 300, finished_on: null },
+    { title: "Exemplo: relatório de inflação", author: null, kind: "relatorio", status: "quero_ler", page: 0, pages: 90, finished_on: null }].map((x) => ({ id: id(), ...v0, ...x })));
   const ev = (d: string, hi: string, hf: string, title: string) =>
     ({ id: id(), title, starts_at: new Date(`${d}T${hi}`).toISOString(), ends_at: new Date(`${d}T${hf}`).toISOString(),
        all_day: false, location: null, notes: null, recurrence: null, subject_id: null, project_id: null, created_at: c });

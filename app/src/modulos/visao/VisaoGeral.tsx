@@ -6,7 +6,7 @@ import { dataCurta, hojeISO, saudacao, somarDias } from "../../lib/datas";
 import { apagarComVolta } from "../../lib/lixeira";
 import { href } from "../../lib/rotas";
 import { useSessao } from "../../lib/sessao";
-import type { Avaliacao, Disciplina, Etapa, Evento, Habito, Lancamento, Limite, Meta, Nota, NotaEtiqueta, Projeto, RegistroHabito, SessaoEstudo, Subtarefa, Tarefa } from "../../lib/tipos";
+import type { Avaliacao, Disciplina, Etapa, Evento, Fase, Habito, Lancamento, Limite, Meta, Nota, NotaEtiqueta, Oportunidade, Projeto, RegistroHabito, SessaoEstudo, Subtarefa, Tarefa } from "../../lib/tipos";
 import { TIPO_AVALIACAO } from "../../lib/tipos";
 import { Colunas } from "../../componentes/Colunas";
 import { Caixa } from "../../componentes/Comandos";
@@ -20,6 +20,7 @@ import { alternarConclusao } from "../planejamento/acoes";
 import { SeloPrioridade } from "../planejamento/Tarefas";
 import { porHorizonte, prazoDaMeta, progressoMeta } from "../metas/metas-logica";
 import { reais } from "../../lib/dinheiro";
+import { comoEventos, passos } from "../carreira/carreira-logica";
 import { doMes, porCategoria, totais } from "../financas/financas-logica";
 import { caixaDeEntrada } from "../notas/notas-logica";
 import { ORDENAR_PROJETOS, progresso } from "../projetos/projetos-logica";
@@ -69,7 +70,7 @@ function HorariosDoDia({ eventos, hoje, agora }: { eventos: EventoExibido[]; hoj
           </div>
         )}
         {blocos.map(({ evento: e, ini, fim, col, cols }) => (
-          <a key={e.id} href={href(`/planejamento/calendario/${hoje}`)} title={(e as EventoExibido).origem === "google" ? "Da Google Agenda" : undefined}
+          <a key={e.id} href={href((e as EventoExibido).rota ?? `/planejamento/calendario/${hoje}`)} title={(e as EventoExibido).origem === "google" ? "Da Google Agenda" : undefined}
              className={`absolute overflow-hidden rounded px-2.5 py-1 text-[14.5px] leading-tight hover:brightness-95 ${cor(e)}`}
              style={{ top: y(ini) + 1, height: ((fim - ini) / 60) * PX_HORA - 2, left: `calc(3.4rem + (100% - 3.4rem) * ${col / cols})`, width: `calc((100% - 3.4rem) / ${cols} - 2px)` }}>
             <span className="block truncate font-semibold">{e.title}</span>
@@ -177,7 +178,9 @@ export function VisaoGeral() {
   const etapas = useTabela<Etapa>("goal_milestones", "position");
   const lancamentos = useTabela<Lancamento>("transactions", "date");
   const limites = useTabela<Limite>("budgets", "month");
-  const fontes = [tarefas, subs, eventos, habitos, regs, disciplinas, avaliacoes, sessoes, notas, ligacoes, projetos, metas, etapas, lancamentos, limites];
+  const processos = useTabela<Oportunidade>("opportunities");
+  const fases = useTabela<Fase>("opportunity_steps", "position");
+  const fontes = [tarefas, subs, eventos, habitos, regs, disciplinas, avaliacoes, sessoes, notas, ligacoes, projetos, metas, etapas, lancamentos, limites, processos, fases];
   const erro = fontes.find((t) => t.erro)?.erro;
   const carregando = fontes.some((t) => t.carregando);
 
@@ -191,7 +194,8 @@ export function VisaoGeral() {
     try { setFalha(null); await f(); } catch (e) { setFalha((e as Error).message); }
   }
 
-  const todos: EventoExibido[] = [...expandir(eventos.itens, de, ate), ...google.eventos];
+  const proximos = passos(processos.itens, fases.itens);
+  const todos: EventoExibido[] = [...expandir(eventos.itens, de, ate), ...google.eventos, ...comoEventos(proximos)];
   const doDia = tarefasDeHoje(tarefas.itens, hoje);
   const lista = [...doDia.lista].sort(PRIORIZAR);
   const feitasHoje = tarefas.itens.filter((t) => t.status === "concluida" && t.completed_at && hojeISO(new Date(t.completed_at)) === hoje).length;
@@ -260,6 +264,20 @@ export function VisaoGeral() {
             <p className="mt-2 text-[15px] text-suave">Entrou {reais(dinheiro.entrou)}, saiu {reais(dinheiro.saiu)}.</p>
             {acima.map((c) => <p key={c.categoria} className="mt-1 text-[15px] font-semibold text-erro">{c.categoria}: {reais(c.gasto - c.limite!)} acima do limite</p>)}
           </>
+        )}
+      </>
+    ),
+    carreira: () => (
+      <>
+        <Cabeca titulo={SECOES.carreira}><a className={LINK} href={href("/carreira")}>Abrir processos</a></Cabeca>
+        {proximos.length === 0 ? <Nada>Nenhum prazo ou fase com data.</Nada> : (
+          <ul className="divide-y divide-borda">
+            {proximos.slice(0, 5).map((p) => (
+              <li key={p.id}><a href={href(`/carreira/o/${p.oportunidade.id}`)} className="flex min-h-14 items-center gap-3 py-2">
+                <span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.titulo}</span><span className="block truncate text-sm text-suave">{[p.oportunidade.title, p.oportunidade.organization].filter(Boolean).join(", ")}</span></span>
+                <span className={`shrink-0 text-sm ${p.data < hoje ? "font-semibold text-erro" : "text-suave"}`}>{dataCurta(p.data, hoje)}{p.hora && `, ${p.hora}`}</span></a></li>
+            ))}
+          </ul>
         )}
       </>
     ),

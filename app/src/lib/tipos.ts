@@ -76,3 +76,31 @@ export type TipoLancamento = "receita" | "despesa";
 export type Lancamento = { id: string; date: string; description: string; kind: TipoLancamento; amount: number; category: string | null;
   recurrence: string | null; notes: string | null; created_at: string };
 export type Limite = { id: string; month: string; category: string; amount: number; created_at: string };
+
+export type TipoOportunidade = "estagio" | "trainee" | "emprego" | "bolsa" | "pesquisa" | "evento" | "outro";
+export type StatusOportunidade = "interesse" | "inscrita" | "em_processo" | "aprovada" | "recusada" | "desistencia";
+export type Oportunidade = { id: string; title: string; organization: string | null; kind: TipoOportunidade; status: StatusOportunidade; deadline: string | null;
+  applied_on: string | null; location: string | null; url: string | null; notes: string | null; created_at: string };
+export type Fase = { id: string; opportunity_id: string; title: string; date: string | null; time: string | null; done: boolean; position: number; created_at: string };
+export const TIPO_OPORTUNIDADE: Record<TipoOportunidade, string> = {
+  estagio: "Estágio", trainee: "Trainee", emprego: "Emprego", bolsa: "Bolsa", pesquisa: "Pesquisa", evento: "Evento ou competição", outro: "Outro",
+};
+export const STATUS_OPORTUNIDADE: Record<StatusOportunidade, string> = {
+  interesse: "Quero me inscrever", inscrita: "Inscrição feita", em_processo: "Em seleção", aprovada: "Aprovação", recusada: "Não avançou", desistencia: "Desistência",
+};
+
+export type StatusCurso = "planejado" | "em_andamento" | "concluido" | "abandonado";
+export type Curso = { id: string; title: string; provider: string | null; status: StatusCurso; units_done: number; units_total: number | null; workload_hours: number | null;
+  started_on: string | null; finished_on: string | null; url: string | null; notes: string | null; created_at: string };
+export const STATUS_CURSO: Record<StatusCurso, string> = { em_andamento: "Em andamento", planejado: "Quero fazer", concluido: "Concluído", abandonado: "Abandonado" };
+
+export type Certificado = { id: string; course_id: string | null; title: string; issuer: string | null; issued_on: string | null; expires_on: string | null;
+  workload_hours: number | null; url: string | null; notes: string | null; created_at: string };
+export type Anexo = { id: string; entity: string; entity_id: string; storage_path: string; file_name: string; mime_type: string | null; size_bytes: number | null; created_at: string };
+
+export type TipoLeitura = "livro" | "artigo" | "relatorio" | "outro";
+export type StatusLeitura = "quero_ler" | "lendo" | "lido" | "abandonado";
+export type Leitura = { id: string; title: string; author: string | null; kind: TipoLeitura; status: StatusLeitura; page: number; pages: number | null; finished_on: string | null;
+  url: string | null; notes: string | null; created_at: string };
+export const TIPO_LEITURA: Record<TipoLeitura, string> = { livro: "Livro", artigo: "Artigo", relatorio: "Relatório", outro: "Outro" };
+export const STATUS_LEITURA: Record<StatusLeitura, string> = { lendo: "Lendo", quero_ler: "Quero ler", lido: "Lido", abandonado: "Abandonado" };

@@ -11,11 +11,13 @@ const FILHOS: Record<string, [string, string][]> = {
   projects: [["project_tasks", "project_id"]],
   goals: [["goal_milestones", "goal_id"]],
   knowledge_notes: [["knowledge_note_tags", "note_id"]],
+  opportunities: [["opportunity_steps", "opportunity_id"]],
 };
 const SEM_ID: Record<string, string> = { knowledge_note_tags: "tag_id" }; // chave composta: a leitura ordena por esta coluna
 const VINCULOS: Record<string, [string, string][]> = {
   academic_subjects: [["tasks", "subject_id"], ["events", "subject_id"], ["study_sessions", "subject_id"], ["knowledge_notes", "subject_id"]],
   projects: [["tasks", "project_id"], ["events", "project_id"], ["study_sessions", "project_id"], ["knowledge_notes", "project_id"]],
+  courses: [["certificates", "course_id"]],
 };
 
 export async function apagarComVolta(tabela: string, id: string, texto: string): Promise<void> {

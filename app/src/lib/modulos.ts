@@ -15,9 +15,9 @@ export const MODULOS: Modulo[] = [
   { rota: "/projetos", nome: "Projetos", area: "Organização", icone: FolderKanban, pronto: true },
   { rota: "/conhecimento", nome: "Notas", area: "Organização", icone: NotebookPen, pronto: true },
   { rota: "/faculdade", nome: "Faculdade", area: "Estudos", icone: GraduationCap, pronto: true },
-  { rota: "/leituras", nome: "Leituras e certificados", area: "Estudos", icone: BookOpen, pronto: false },
+  { rota: "/leituras", nome: "Cursos e leituras", area: "Estudos", icone: BookOpen, pronto: true },
   { rota: "/sala", nome: "Sala de Ações", area: "Carreira", icone: ChartCandlestick, pronto: true },
-  { rota: "/carreira", nome: "Desenvolvimento profissional", area: "Carreira", icone: Compass, pronto: false },
+  { rota: "/carreira", nome: "Processos seletivos", area: "Carreira", icone: Compass, pronto: true },
   { rota: "/financas", nome: "Finanças", area: "Finanças", icone: Wallet, pronto: true },
   { rota: "/investimentos", nome: "Investimentos", area: "Finanças", icone: LineChart, pronto: false },
   { rota: "/planejamento/habitos", nome: "Hábitos", area: "Vida pessoal", icone: Sprout, pronto: true },
@@ -45,4 +45,5 @@ export const TABELAS = [
   "project_tasks", "tasks", "subtasks", "events", "habits", "habit_logs", "companies", "financial_indicators",
   "investments", "investment_transactions", "investment_notes", "knowledge_notes", "knowledge_tags",
   "knowledge_note_tags", "transactions", "budgets", "goals", "goal_milestones", "attachments", "notifications",
+  "opportunities", "opportunity_steps", "courses", "certificates", "readings",
 ] as const;

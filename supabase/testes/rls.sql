@@ -99,12 +99,35 @@ do $$ begin
   exception when unique_violation then null; end;
 end $$;
 
+-- 3c. Carreira: apagar o curso solta o certificado; apagar o processo leva as fases. Sobra uma linha de cada para o teste 4.
+do $$
+declare c uuid; o uuid;
+begin
+  insert into public.courses (title) values ('Curso') returning id into c;
+  insert into public.certificates (title, course_id) values ('Certificado', c);
+  delete from public.courses where id = c;
+  if (select count(*) from public.certificates where course_id is null) <> 1 then raise exception 'FALHA: apagar o curso não soltou o certificado'; end if;
+  insert into public.opportunities (title) values ('Vaga') returning id into o;
+  insert into public.opportunity_steps (opportunity_id, title) values (o, 'Entrevista');
+  delete from public.opportunities where id = o;
+  if (select count(*) from public.opportunity_steps) <> 0 then raise exception 'FALHA: a fase ficou órfã'; end if;
+  insert into public.opportunities (title) values ('Vaga') returning id into o;
+  insert into public.opportunity_steps (opportunity_id, title) values (o, 'Entrevista');
+  insert into public.courses (title) values ('Curso');
+  insert into public.readings (title) values ('Livro');
+  begin
+    insert into public.courses (title, units_done, units_total) values ('x', 5, 3);
+    raise exception 'FALHA: mais aulas feitas que o total foi aceito';
+  exception when check_violation then null; end;
+end $$;
+
 -- 4. Outra conta autenticada não vê, não altera e não apaga nada da dona.
 select pg_temp.como('22222222-2222-2222-2222-222222222222');
 do $$
 declare t text; n int;
 begin
-  foreach t in array array['profiles','user_preferences','projects','tasks','subtasks','companies','financial_indicators','transactions','budgets'] loop
+  foreach t in array array['profiles','user_preferences','projects','tasks','subtasks','companies','financial_indicators','transactions','budgets',
+                           'opportunities','opportunity_steps','courses','certificates','readings'] loop
     execute format('select count(*) from public.%I where user_id = %L', t, '11111111-1111-1111-1111-111111111111') into n;
     if n <> 0 then raise exception 'FALHA: outra conta vê % linha(s) de %', n, t; end if;
   end loop;
@@ -138,6 +161,22 @@ begin
   exception when foreign_key_violation then null;
   end;
 end $$;
+-- ...nem uma fase no processo seletivo da dona, nem um certificado no curso dela.
+do $$
+declare o uuid; c uuid;
+begin
+  reset role;
+  select id into o from public.opportunities limit 1; select id into c from public.courses limit 1;
+  perform pg_temp.como('22222222-2222-2222-2222-222222222222');
+  begin
+    insert into public.opportunity_steps (opportunity_id, title) values (o, 'pendurada');
+    raise exception 'FALHA: fase ligada a processo de outra conta';
+  exception when foreign_key_violation then null; end;
+  begin
+    insert into public.certificates (title, course_id) values ('pendurado', c);
+    raise exception 'FALHA: certificado ligado a curso de outra conta';
+  exception when foreign_key_violation then null; end;
+end $$;
 -- ...nem enviar arquivo para a pasta da dona.
 do $$ begin
   begin
@@ -152,7 +191,8 @@ select pg_temp.como(null);
 do $$
 declare t text;
 begin
-  foreach t in array array['profiles','tasks','projects','transactions','notifications'] loop
+  foreach t in array array['profiles','tasks','projects','transactions','notifications',
+                           'opportunities','opportunity_steps','courses','certificates','readings'] loop
     begin
       execute format('select count(*) from public.%I', t);
       raise exception 'FALHA: anon conseguiu ler %', t;
