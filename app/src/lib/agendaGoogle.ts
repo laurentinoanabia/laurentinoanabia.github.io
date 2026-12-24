@@ -10,7 +10,7 @@ import type { Evento } from "./tipos";
 export type EventoGoogle = {
   uid: string; titulo: string; inicio: string; fim: string | null; dia_inteiro: boolean; local: string | null; notas: string | null;
 };
-export type EventoExibido = Evento & { origem?: "google" };
+export type EventoExibido = Evento & { origem?: "google" | "carreira"; rota?: string };
 
 const meiaNoite = (data: string) => new Date(`${data}T00:00`).toISOString();
 

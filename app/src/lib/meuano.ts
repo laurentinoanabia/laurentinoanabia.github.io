@@ -30,6 +30,7 @@ export type BackupMeuAno = {
   faculdade?: { periodoAtual?: string; instituicao?: string; periodos?: Periodo[]; disciplinas?: DisciplinaMA[] };
   acoes?: { empresas?: EmpresaMA[]; noticias?: NoticiaMA[] };
   financas?: { lancamentos?: LancamentoMA[]; limites?: Record<string, number | string>; caixinhas?: unknown };
+  listas?: { livros?: { titulo?: string; sub?: string; status?: string; data?: string; comentario?: string }[]; filmes?: unknown[]; viagens?: unknown[] };
   metas?: MetaMA[]; objetivos?: ObjetivoMA[];
   [secao: string]: unknown;
 };
@@ -58,6 +59,8 @@ export type Existentes = {
   metas: { title: string; horizon: string; period_start: string | null }[];
   lancamentos: { notes: string | null }[];
   limites: { month: string; category: string }[];
+  /** null = a tabela de leituras ainda não foi criada no banco: os livros continuam só no arquivo. */
+  leituras: { title: string }[] | null;
 };
 
 type Campos = Record<string, unknown>;
@@ -72,6 +75,7 @@ export type Plano = {
   metas: { campos: Campos; etapas: Campos[] }[];
   lancamentos: Campos[];
   limites: Campos[];
+  leituras: Campos[];
   /** Seções do backup que ficam só no arquivo privado por enquanto (sem módulo no ANA OS). */
   soArquivo: { secao: string; itens: number }[];
   jaExistiam: number;
@@ -94,7 +98,7 @@ const numero = (v: unknown): number | null => {
 const ehUrl = (s: string) => /^https?:\/\/\S+$/i.test(s);
 
 /** Seções que o Meu Ano tem e que ainda não têm módulo aqui: contadas para o resumo, guardadas no arquivo. */
-function contarSoArquivo(b: BackupMeuAno): { secao: string; itens: number }[] {
+function contarSoArquivo(b: BackupMeuAno, livros: boolean): { secao: string; itens: number }[] {
   const n = (v: unknown) => (Array.isArray(v) ? v.length : v && typeof v === "object" ? Object.keys(v).length : 0);
   const fin = (b.financas ?? {}) as Record<string, unknown>;
   const listas = (b.listas ?? {}) as Record<string, unknown>;
@@ -106,14 +110,14 @@ function contarSoArquivo(b: BackupMeuAno): { secao: string; itens: number }[] {
     ["Mural de feitos", n(b.feitos)], ["Foco", n(b.foco)],
     ["Revisões", n(rev.semanal) + n(rev.mensal) + n(rev.trimestral)],
     ["Finanças (caixinhas)", n(fin.caixinhas)],
-    ["Livros, filmes e viagens", n(listas.livros) + n(listas.filmes) + n(listas.viagens)],
+    [livros ? "Livros, filmes e viagens" : "Filmes e viagens", (livros ? n(listas.livros) : 0) + n(listas.filmes) + n(listas.viagens)],
     ["Lista da vida", n(b.desejos)], ["Diário", n(b.diario)],
   ];
   return secoes.filter(([, i]) => i > 0).map(([secao, itens]) => ({ secao, itens }));
 }
 
 export function planejar(b: BackupMeuAno, ex: Existentes): Plano {
-  const p: Plano = { disciplinas: [], avaliacoes: [], materiais: [], eventos: [], habitos: [], empresas: [], notasEmpresa: [], metas: [], lancamentos: [], limites: [], soArquivo: contarSoArquivo(b), jaExistiam: 0 };
+  const p: Plano = { disciplinas: [], avaliacoes: [], materiais: [], eventos: [], habitos: [], empresas: [], notasEmpresa: [], metas: [], lancamentos: [], limites: [], leituras: [], soArquivo: contarSoArquivo(b, !ex.leituras), jaExistiam: 0 };
 
   /* Faculdade */
   const fac = b.faculdade ?? {};
@@ -264,6 +268,16 @@ export function planejar(b: BackupMeuAno, ex: Existentes): Plano {
     if (ex.limites.some((x) => x.month === "2027-01-01" && x.category === category)) { p.jaExistiam++; continue; }
     p.limites.push({ month: "2027-01-01", category, amount: Math.round(amount * 100) / 100 });
   }
+
+  /* Livros */
+  for (const l of ex.leituras ? b.listas?.livros ?? [] : []) {
+    const titulo = texto(l.titulo);
+    if (!titulo) continue;
+    if (ex.leituras!.some((x) => normalizar(x.title) === normalizar(titulo))) { p.jaExistiam++; continue; }
+    const lido = l.status === "concluido";
+    p.leituras.push({ title: titulo, author: texto(l.sub), kind: "livro", status: lido ? "lido" : l.status === "andamento" ? "lendo" : "quero_ler",
+      finished_on: lido && l.data && ISO.test(l.data) ? l.data : null, notes: texto(l.comentario) });
+  }
   return p;
 }
 
@@ -281,6 +295,7 @@ export function resumo(p: Plano) {
     metas: p.metas.length,
     lancamentos: p.lancamentos.length,
     limites: p.limites.length,
+    leituras: p.leituras.length,
   };
 }
 
@@ -323,5 +338,6 @@ export async function executar(p: Plano, g: Gravar, progresso: (texto: string) =
   i = 0;
   for (const l of p.lancamentos) { progresso(`Lançamentos ${++i}/${p.lancamentos.length}`); await g.criar("transactions", l); }
   for (const l of p.limites) await g.criar("budgets", l);
+  for (const l of p.leituras) await g.criar("readings", l);
   progresso("Pronto.");
 }

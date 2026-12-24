@@ -4,9 +4,10 @@ import { useAgendaGoogle, type EventoExibido } from "../../lib/agendaGoogle";
 import { atualizar, criar, useTabela } from "../../lib/dados";
 import { hojeISO } from "../../lib/datas";
 import { apagarComVolta } from "../../lib/lixeira";
-import type { Evento, Tarefa } from "../../lib/tipos";
+import type { Evento, Fase, Oportunidade, Tarefa } from "../../lib/tipos";
 import { Aviso, Botao, Campo } from "../../componentes/ui";
 import { CampoRepeticao, Painel, Texto } from "../../componentes/campos";
+import { comoEventos, passos } from "../carreira/carreira-logica";
 import { diaLocal, diasDaVisao, eventosDoDia, expandir, horaLocal, instante, mover, tituloDaVisao, type Visao } from "./calendario-logica";
 import { aberta } from "./tarefas-logica";
 
@@ -28,6 +29,7 @@ function quando(e: Evento): string {
 export function Calendario({ dia }: { dia?: string }) {
   const { itens: eventos, erro } = useTabela<Evento>("events", "starts_at");
   const { itens: tarefas } = useTabela<Tarefa>("tasks");
+  const { itens: processos } = useTabela<Oportunidade>("opportunities"), { itens: fases } = useTabela<Fase>("opportunity_steps", "position");
   const hoje = hojeISO();
   const [visao, setVisao] = useState<Visao>(() => (dia || matchMedia("(max-width: 640px)").matches ? "dia" : "mes"));
   const [ref, setRef] = useState(dia ?? hoje);
@@ -40,7 +42,7 @@ export function Calendario({ dia }: { dia?: string }) {
 
   const dias = diasDaVisao(visao, ref);
   const g = useAgendaGoogle(dias[0], dias[dias.length - 1]);
-  const todos: EventoExibido[] = [...expandir<EventoExibido>(eventos, dias[0], dias[dias.length - 1]), ...g.eventos];
+  const todos: EventoExibido[] = [...expandir<EventoExibido>(eventos, dias[0], dias[dias.length - 1]), ...g.eventos, ...comoEventos(passos(processos, fases))];
   const doDia = (d: string) => ({
     evs: eventosDoDia(todos, d),
     ts: tarefas.filter((t) => aberta(t) && t.due_date === d),
@@ -68,8 +70,8 @@ export function Calendario({ dia }: { dia?: string }) {
   const abrir = (e: Evento) => setEdit(rascunhoDe(eventos.find((x) => x.id === e.id) ?? e));
 
   const Item = ({ e }: { e: EventoExibido }) => (
-    <button onClick={() => (e.origem === "google" ? setGoogle(e) : abrir(e))}
-            title={e.origem === "google" ? "Da Google Agenda" : undefined}
+    <button onClick={() => (e.origem === "google" ? setGoogle(e) : e.rota ? (location.hash = `#${e.rota}`) : abrir(e))}
+            title={e.origem === "google" ? "Da Google Agenda" : e.origem === "carreira" ? "De Processos seletivos" : undefined}
             className={`block w-full truncate rounded-md px-2 text-left font-medium ${visao === "dia" ? "min-h-11 px-3 text-[15px]" : "py-1 text-xs max-sm:min-h-11 max-sm:text-[15px]"} ${e.origem === "google"
               ? "border border-contorno text-texto hover:bg-lateral" : "bg-rose text-sobre-rose hover:brightness-95"}`}>
       {!e.all_day && <span className="mr-1 opacity-80">{horaLocal(e.starts_at)}</span>}{e.recurrence && <Repeat size={12} aria-label="Repete" className="mr-1 inline" />}{e.title}

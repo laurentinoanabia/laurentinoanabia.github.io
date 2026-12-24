@@ -1,6 +1,6 @@
 import { reais } from "./dinheiro";
-import { HORIZONTE, STATUS_META, STATUS_PROJETO } from "./tipos";
-import type { Avaliacao, Disciplina, Evento, Habito, Lancamento, Meta, Nota, Projeto, Tarefa } from "./tipos";
+import { STATUS_CURSO, STATUS_LEITURA, STATUS_OPORTUNIDADE, HORIZONTE, STATUS_META, STATUS_PROJETO } from "./tipos";
+import type { Avaliacao, Certificado, Curso, Leitura, Oportunidade, Disciplina, Evento, Habito, Lancamento, Meta, Nota, Projeto, Tarefa } from "./tipos";
 
 /* Busca global: procura em tudo o que já está no banco, sem acento e sem diferenciar maiúsculas.
    Cada palavra digitada precisa aparecer em algum campo do registro. */
@@ -14,12 +14,13 @@ export function combina(consulta: string, ...campos: (string | null | undefined)
   return termos.every((t) => texto.includes(t));
 }
 
-export type Tipo = "Tarefa" | "Evento" | "Hábito" | "Disciplina" | "Avaliação" | "Material" | "Projeto" | "Meta" | "Nota" | "Lançamento" | "Sala de Ações";
+export type Tipo = "Tarefa" | "Evento" | "Hábito" | "Disciplina" | "Avaliação" | "Material" | "Projeto" | "Meta" | "Nota" | "Lançamento" | "Processo seletivo" | "Curso" | "Certificado" | "Leitura" | "Sala de Ações";
 export type Resultado = { tipo: Tipo; id: string; titulo: string; detalhe: string; rota: string };
 
 export type Base = {
   tarefas: Tarefa[]; eventos: Evento[]; habitos: Habito[]; disciplinas: Disciplina[]; avaliacoes: Avaliacao[]; notas: Nota[];
   projetos?: Projeto[]; metas?: Meta[]; lancamentos?: Lancamento[];
+  oportunidades?: Oportunidade[]; cursos?: Curso[]; certificados?: Certificado[]; leituras?: Leitura[];
   diaDe: (instante: string) => string;
   /** Empresas e atividades públicas da Sala de Ações (opcional: só quando o arquivo já carregou). */
   sala?: { empresas: { ticker: string; empresa: string; subsetor: string }[]; atividades: { id: string; titulo: string; resumo: string; url: string; area: string }[] };
@@ -47,6 +48,18 @@ export function buscar(q: string, b: Base, limitePorTipo = 6): Resultado[] {
     (b.lancamentos ?? []).filter((l) => combina(q, l.description, l.category, l.notes)).sort((x, y) => y.date.localeCompare(x.date)).map((l) => ({
       tipo: "Lançamento" as const, id: l.id, titulo: l.description, rota: `/financas/l/${l.id}`,
       detalhe: `${l.kind === "receita" ? "Receita" : "Despesa"} de ${reais(l.amount)}, ${fmt(l.date)}`,
+    })),
+    (b.oportunidades ?? []).filter((o) => combina(q, o.title, o.organization, o.notes)).map((o) => ({
+      tipo: "Processo seletivo" as const, id: o.id, titulo: o.title, rota: `/carreira/o/${o.id}`, detalhe: [o.organization, STATUS_OPORTUNIDADE[o.status]].filter(Boolean).join(", "),
+    })),
+    (b.cursos ?? []).filter((c) => combina(q, c.title, c.provider, c.notes)).map((c) => ({
+      tipo: "Curso" as const, id: c.id, titulo: c.title, rota: `/leituras/c/${c.id}`, detalhe: [c.provider, STATUS_CURSO[c.status]].filter(Boolean).join(", "),
+    })),
+    (b.certificados ?? []).filter((c) => combina(q, c.title, c.issuer, c.notes)).map((c) => ({
+      tipo: "Certificado" as const, id: c.id, titulo: c.title, rota: `/leituras/certificados/${c.id}`, detalhe: c.issuer ?? "",
+    })),
+    (b.leituras ?? []).filter((l) => combina(q, l.title, l.author, l.notes)).map((l) => ({
+      tipo: "Leitura" as const, id: l.id, titulo: l.title, rota: `/leituras/lista/${l.id}`, detalhe: [l.author, STATUS_LEITURA[l.status]].filter(Boolean).join(", "),
     })),
     b.eventos.filter((e) => combina(q, e.title, e.location, e.notes)).map((e) => {
       const dia = b.diaDe(e.starts_at);
