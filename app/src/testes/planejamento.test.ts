@@ -51,7 +51,7 @@ describe("tarefas", () => {
     expect(filtrar(ts, "concluidas", hoje)).toHaveLength(1);
   });
   it("gera a próxima ocorrência só com prazo e regra", () => {
-    expect(proximaOcorrencia(t({ due_date: hoje, recurrence: "FREQ=WEEKLY" }))?.due_date).toBe("2026-12-23");
+    expect(proximaOcorrencia(t({ due_date: hoje, recurrence: "FREQ=WEEKLY" }), [], hoje)?.due_date).toBe("2026-12-23");
     expect(proximaOcorrencia(t({ recurrence: "FREQ=WEEKLY" }))).toBeNull();
   });
 });
